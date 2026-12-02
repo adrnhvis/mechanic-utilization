@@ -83,7 +83,7 @@ tests/Unit/ Feature/ Fixtures/
 
 - `declare(strict_types=1);` di setiap file PHP buatan sendiri.
 - `vendor/bin/pint` (preset Laravel) wajib bersih.
-- Pest: `it('...')` dengan deskripsi bahasa Indonesia. Unit test di `tests/Unit` (tanpa DB bila mungkin), feature test di `tests/Feature` (SQLite in-memory, `RefreshDatabase`).
+- Test runner: PHPUnit bawaan Laravel (Pest tidak dipasang; lihat catatan di todo.md, 2026-12-02). Nama method test memakai deskripsi bahasa Indonesia (`test_login_dengan_kredensial_benar_redirect_ke_admin`). Unit test di `tests/Unit` (tanpa DB bila mungkin), feature test di `tests/Feature` (SQLite in-memory, `RefreshDatabase`).
 - Factory hanya dibuat untuk model yang dipakai feature test.
 - Dilarang meng-assert `cluster_index` (PRD §11.1).
 - Test Python asli diberi `->group('python')` dan melakukan skip bila `ai:check` gagal.
@@ -102,7 +102,7 @@ Implementasikan HANYA fitur {FEAT_ID}, dengan urutan:
 2. model
 3. enum
 4. service (PHP murni di app/Services, tanpa Filament/Livewire)
-5. test Pest (unit lalu feature) — tulis test sebelum komponen UI
+5. test PHPUnit bawaan Laravel (unit lalu feature) — tulis test sebelum komponen UI
 6. komponen Filament (Resource/Page/Widget)
 7. verifikasi
 
