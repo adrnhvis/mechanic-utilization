@@ -1,9 +1,39 @@
 {
     "sumber": "golden-2026-11.xlsx dibuat dengan seed 1 dan --dirty",
-    "catatan": "Nilai diambil dari sel fixture. Parser FEAT-03 wajib menghasilkan angka yang sama untuk sheet 01-03.",
+    "catatan": "baris_data = log valid hasil parser. mo_unik = MO bernilai distinct. tanpa_mo = log tanpa MO. per_shift = jumlah log per shift SETELAH carry-forward (bukan hanya baris yang menulis Shift).",
     "sheets": {
-        "01": {"header_row": 5, "baris_data": 22, "mo_unik": 11, "per_shift": {"S1": 4, "S2": 4, "S3": 2}},
-        "02": {"header_row": 5, "baris_data": 21, "mo_unik": 10, "per_shift": {"S1": 4, "S2": 5, "S3": 2}},
-        "03": {"header_row": 5, "baris_data": 11, "mo_unik": 6, "per_shift": {"S1": 2, "S2": 2, "S3": 3}}
+        "01": {
+            "header_row": 5,
+            "baris_data": 22,
+            "mo_unik": 10,
+            "tanpa_mo": 1,
+            "per_shift": {
+                "S1": 10,
+                "S2": 8,
+                "S3": 4
+            }
+        },
+        "02": {
+            "header_row": 5,
+            "baris_data": 21,
+            "mo_unik": 10,
+            "tanpa_mo": 1,
+            "per_shift": {
+                "S1": 9,
+                "S2": 8,
+                "S3": 4
+            }
+        },
+        "03": {
+            "header_row": 5,
+            "baris_data": 11,
+            "mo_unik": 6,
+            "tanpa_mo": 1,
+            "per_shift": {
+                "S1": 3,
+                "S2": 3,
+                "S3": 5
+            }
+        }
     }
 }
