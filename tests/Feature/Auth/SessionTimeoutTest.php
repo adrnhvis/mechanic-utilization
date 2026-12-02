@@ -14,7 +14,7 @@ class SessionTimeoutTest extends TestCase
     public function test_idle_121_menit_mengharuskan_login_ulang(): void
     {
         $this->markTestIncomplete(
-            'AC-01-4 belum terbukti: setelah travel(121) menit, request ke /admin/dashboard masih 200 walau SESSION_DRIVER=database. Perlu diselidiki (lihat catatan FEAT-01).'
+            'AC-01-4 belum terbukti. Handler sesi sudah benar (sesi 121 menit dibaca kosong), tetapi request HTTP setelah travel(121) masih 200. Lihat catatan FEAT-01.'
         );
     }
 }

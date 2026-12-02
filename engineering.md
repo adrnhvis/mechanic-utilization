@@ -183,7 +183,9 @@ php artisan key:generate
 touch database/database.sqlite          # Windows: type nul > database\database.sqlite
 php artisan migrate --seed              # membuat user SOH + settings default
 
-npm install && npm run build            # aset Filament
+npm install                              # dependensi Vite + Tailwind (wajib, sekali per clone)
+npm run build                            # build app.css Tailwind ke public/build
+php artisan filament:assets              # salin CSS/font Filament ke public/css & public/fonts
 
 # Python
 python -m venv ai/.venv

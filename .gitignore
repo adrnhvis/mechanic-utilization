@@ -35,3 +35,9 @@ AGENTS.md
 /.mcp.json
 /boost.json
 /opencode.json
+
+# Aset hasil build (dibuat ulang lewat npm run build dan filament:assets)
+/public/build
+/public/css/filament
+/public/js/filament
+/public/fonts/filament
