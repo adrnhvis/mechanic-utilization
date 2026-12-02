@@ -28,3 +28,10 @@ Thumbs.db
 /ai/.venv
 CLAUDE.md
 AGENTS.md
+
+# Konfigurasi tool AI lokal (bukan bagian aplikasi)
+/.agents
+/.claude
+/.mcp.json
+/boost.json
+/opencode.json
