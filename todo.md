@@ -151,3 +151,4 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 | Tanggal | FEAT | Catatan |
 |---|---|---|
 | | | |
+| 2026-12-02 | FEAT-01 | **Penyimpangan test runner:** Pest tidak bisa dipasang. Pest v5 butuh PHP ^8.4; pest-plugin-laravel v4 hanya mendukung Laravel 11/12 dan tidak ada versi yang mendukung Laravel 13 di PHP 8.3. Keputusan: tetap PHP 8.3, test memakai PHPUnit bawaan Laravel (`Tests\TestCase`, `RefreshDatabase`). Gaya `it()`/`expect()` Pest tidak dipakai. Semua AC tetap diuji dengan nama test yang sama. |
