@@ -1,0 +1,9 @@
+{
+    "sumber": "golden-2026-11.xlsx dibuat dengan seed 1 dan --dirty",
+    "catatan": "Nilai diambil dari sel fixture. Parser FEAT-03 wajib menghasilkan angka yang sama untuk sheet 01-03.",
+    "sheets": {
+        "01": {"header_row": 5, "baris_data": 22, "mo_unik": 11, "per_shift": {"S1": 4, "S2": 4, "S3": 2}},
+        "02": {"header_row": 5, "baris_data": 21, "mo_unik": 10, "per_shift": {"S1": 4, "S2": 5, "S3": 2}},
+        "03": {"header_row": 5, "baris_data": 11, "mo_unik": 6, "per_shift": {"S1": 2, "S2": 2, "S3": 3}}
+    }
+}
