@@ -1,0 +1,153 @@
+# todo.md — 7 Hari, 1 Developer
+
+Legenda status: `[ ]` belum · `[~]` sedang · `[x]` selesai · `[-]` dipotong (alasan dicatat di bagian Catatan).
+Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
+
+## Jadwal
+
+| Hari | Fokus | FEAT | Jam | Deliverable akhir hari |
+|---|---|---|---|---|
+| 1 | Setup + auth + settings + generator | FEAT-01, FEAT-02 | 9 | Login jalan di `/admin`; `app:generate-daily-report` menghasilkan golden fixture |
+| 2 | Parser | FEAT-03 (service + test) | 9 | Semua unit test parser hijau (waktu, header, carry-forward, 21 keyword) |
+| 3 | Blok, status, anomali, daily_workloads + UI import | FEAT-03 (job + UI), FEAT-04 | 10 | Upload golden → `completed_with_warnings`; `daily_workloads` 30 baris |
+| 4 | Job Summary + Asumsi Kontrak + Anomali | FEAT-05, FEAT-07, FEAT-06 | 11 | Tiga halaman jalan; edit VST tercatat di audit |
+| 5 | Dashboard | FEAT-08 | 9 | Semua komponen inti; angka sesuai contoh baku PRD §9.1 |
+| 6 | K-Means + Hasil Analisis | FEAT-09, FEAT-10 | 16 → 10 setelah potong | Run end-to-end dengan Python asli; halaman hasil lengkap |
+| 7 | Test, perbaikan, laporan | semua | 6 + penyangga | Test suite hijau, demo 3 bulan sintetis, laporan PJBL |
+
+> Hari 6 padat (FEAT-09 9 jam + FEAT-10 7 jam = 16 jam). Rencananya: skrip Python + pytest (FEAT-09, 3 jam) dikerjakan **Hari 5 malam atau di sela waktu** jika Dashboard selesai lebih cepat. Jika tidak sempat, terapkan potongan #1 dan #3 lebih awal.
+
+## Urutan POTONG bila terlambat
+
+1. **Saran Kapasitas Periode Baru** (FEAT-10 §c.8)
+2. **Edit VST inline** (FEAT-05, aksi Edit/Reset)
+3. **Riwayat run lengkap** (FEAT-10: jalankan ulang dan filter; cukup list sederhana)
+4. **Tabel shift/mekanik detail** (FEAT-08 komponen 9–11: kolom Std Hrs, Waiting/Travel, chart shift)
+
+**Tidak boleh dipotong:** parser (FEAT-03), dashboard inti (filter, KPI, Billing, Job Efficiency + status MO, Weekly View, Data Quality), K-Means + Silhouette + rekomendasi kapasitas (FEAT-09, profil dan kartu di FEAT-10).
+
+---
+
+## FEAT-01 Setup + Auth + Settings — Hari 1 · 5 jam · dependensi: —
+
+- [ ] `composer require filament/filament:"^5.0"`; buat panel `admin`; verifikasi kompatibilitas Laravel 13 (RSK-01)
+- [ ] Pasang Pest + plugin Laravel/Livewire; `phpunit.xml` (`:memory:`, `AI_RUNNER=fake`, `QUEUE_CONNECTION=sync`)
+- [ ] Pasang PhpSpreadsheet, spatie/laravel-activitylog (publish + migrate)
+- [ ] `.env` SQLite + session/queue/cache database; PRAGMA WAL/busy_timeout di `AppServiceProvider`
+- [ ] Migration + model `settings`; `SettingsRepository`, `MetricsCache`; enum `DayBasis`
+- [ ] `User implements FilamentUser`; panel tanpa registrasi; `->profile()`; redirect `/`
+- [ ] Rate limit 5/menit (verifikasi API Filament 5)
+- [ ] Command `soh:create-user`, `soh:reset-password`, `app:backup`
+- [ ] Seeder `SohUserSeeder`, `SettingsSeeder`
+- [ ] Test AC-01-1..7
+
+## FEAT-02 Generator Data Sintetis — Hari 1 · 4 jam · dependensi: FEAT-01
+
+- [ ] `DailyReportGenerator` + enum `DayPattern`, pola Ringan/Normal/Puncak
+- [ ] Sheet `Mekanik` (6 mekanik), header baris 5/7
+- [ ] Kasus kotor 1–11 (wajib), 12–17 (boleh dipotong)
+- [ ] Command `app:generate-daily-report`
+- [ ] Golden fixture `tests/Fixtures/golden-2026-11.xlsx` + `expected.json` (hitung tangan sheet 01–03)
+- [ ] Test AC-02-1..3
+
+## FEAT-03 Import + Parser — Hari 2–3 · 10 jam · dependensi: FEAT-01, FEAT-02
+
+- [ ] Migration + model `mechanics`, `imports`, `work_logs`; enum `ImportStatus`, `Shift`, `StatusHit`, `PendingReason`
+- [ ] `WorkbookReader` + `SheetReadFilter` (sheet 01–31 + Mekanik)
+- [ ] `MechanicDictionary`, `MechanicResolver` (kode/nama)
+- [ ] `HeaderLocator` (baris 4–8, alias, header dua baris)
+- [ ] `RowResolver` (carry-forward 2 level, `carried_fields`, baris kosong, 50 baris stop)
+- [ ] `ValueParser` (TP-01..12, angka Indonesia, shift, MO numerik)
+- [ ] `DurationCalculator` (overnight, 00:00/24:00)
+- [ ] `KeywordClassifier` (21 kasus + negasi + waiting/travel)
+- [ ] `ImportPipeline`, `ImportPersister` (transaksi, bulk 500), `ProcessImportJob` (`WithoutOverlapping`, tries 2)
+- [ ] `ImportResource` list/create/view + polling
+- [ ] Test AC-03-1..8; ukur NFR-01 (AC-03-9)
+
+## FEAT-04 Block + Status + Anomali + daily_workloads — Hari 3 · 9 jam · dependensi: FEAT-03
+
+- [ ] Migration `job_blocks`, `work_orders`, `anomalies`, `daily_workloads`, `add_job_block_id_to_work_logs`
+- [ ] Model + enum `WorkOrderStatus`, `AnomalyCode`, `Severity`, `VstSource`
+- [ ] `JobBlockBuilder` (code, display, SUM VST, seq) + pemulihan VST manual + log `vst_manual_dropped`
+- [ ] `WorkOrderStatusResolver` (`resolve`, `asOf`) + `WorkOrderAggregator`
+- [ ] `AnomalyDetector` (7 kode)
+- [ ] `CoveredDays`, `DailyWorkloadBuilder` (`rebuildAll`)
+- [ ] `ReevaluateShiftLimitJob`
+- [ ] Test AC-04-1..10
+
+## FEAT-05 Job Summary — Hari 4 · 5 jam · dependensi: FEAT-04
+
+- [ ] `JobBlockResource` list: kolom, filter (termasuk tanggal spesifik), pencarian, sort default
+- [ ] View + `WorkLogsRelationManager` (carry-forward miring)
+- [ ] `Support/Format` (jam, persen, rupiah, `—`)
+- [ ] `VstEditor` + aksi Edit/Reset VST + activity log + `bump()` *(potong #2)*
+- [ ] Test AC-05-1..6
+
+## FEAT-07 Asumsi Kontrak + Audit — Hari 4 · 3,5 jam · dependensi: FEAT-01, FEAT-04
+
+- [ ] Page `ContractSettings` (2 section + pratinjau turunan)
+- [ ] `SettingsUpdater` + dispatch `ReevaluateShiftLimitJob` / `RebuildDailyWorkloadsJob`
+- [ ] Activity log Setting (`logOnlyDirty`) + `SettingsAuditTable`
+- [ ] Test AC-07-1..5
+
+## FEAT-06 Anomali Data — Hari 4 · 2,5 jam · dependensi: FEAT-04
+
+- [ ] `AnomalyResource` list + filter + `urlFor()`
+- [ ] Widget `AnomalyCountsByCode`
+- [ ] Test AC-06-1..4
+
+## FEAT-08 Executive Dashboard — Hari 5 · 9 jam · dependensi: FEAT-04, FEAT-07
+
+- [ ] `Period`, `PeriodResolver` (covered/calendar, W1–W5, Full Year)
+- [ ] `MetricsService` + `DashboardMetrics` + unit test contoh baku (R-01..R-20)
+- [ ] Page `Dashboard` + filter Tahun/Bulan + empty state global
+- [ ] `DataCoverageBanner`, `KpiOverview`, `BillingSummaryTable`
+- [ ] `JobEfficiencySummary`, `WorkOrderStatusChart`
+- [ ] `PeriodBreakdownTable` + `PeriodBreakdownChart`
+- [ ] `ShiftAnalysisTable` + chart *(potong #4)*
+- [ ] `MechanicPerformanceTable` *(potong #4: kolom detail)*
+- [ ] `RecordedIdleChart`
+- [ ] `DataQualityPanel`
+- [ ] `LatestCapacityCard` (empty state dulu; isi setelah FEAT-09)
+- [ ] Test AC-08-1..9
+
+## FEAT-09 K-Means Clustering — Hari 6 · 9 jam · dependensi: FEAT-04, FEAT-07
+
+- [ ] `ai/kmeans_cluster.py` (validasi, scaler, loop k, tie-break, weak, outlier, korelasi, kontrak JSON 1.0)
+- [ ] `ai/requirements.txt` versi dikunci (verifikasi dokumentasi scikit-learn)
+- [ ] `ai/tests/fixtures/blobs.json` + pytest (9 test)
+- [ ] Migration + model `clustering_runs`, `clustering_k_scores`, `clustering_centroids`, `clustering_results`; enum `RunStatus`, `AnalysisUnit`, `ClusterLabel`, `AiErrorCode`, `WorkloadFeature`
+- [ ] `config/ai.php` + binding runner
+- [ ] `DatasetBuilder` (harian; mingguan *boleh dipotong*)
+- [ ] `KMeansRunner`, `PythonKMeansRunner`, `FakeKMeansRunner`, `ClusteringOutput::fromArray`
+- [ ] `ClusterLabeler`, `CapacityCalculator` (R-21..R-25)
+- [ ] `RunClusteringJob` + `ClusteringRunPersister`
+- [ ] Command `ai:check`
+- [ ] Page `KMeansClustering` (form, helper n, status poll)
+- [ ] Test AC-09-1..9 (Fake + group python)
+
+## FEAT-10 Hasil Analisis — Hari 6 · 7 jam · dependensi: FEAT-09
+
+- [ ] `ClusteringRunResource` list (riwayat) *(potong #3: tanpa jalankan ulang)*
+- [ ] View: banner, ringkasan, `SilhouetteByKChart`
+- [ ] `ClusterScatterChart` (pilih X/Y)
+- [ ] Profil cluster + kartu rekomendasi langkah hitung
+- [ ] `ResultsRelationManager`
+- [ ] `NearestCentroidMatcher` + `SuggestCapacityAction` *(potong #1)*
+- [ ] Test AC-10-1..7
+
+## Hari 7 — Penutupan
+
+- [ ] Hapus `[-]` yang masih bisa diselamatkan dengan sisa penyangga
+- [ ] `php artisan test`, `pytest`, `pint` hijau
+- [ ] Demo end-to-end: generate 3 bulan → import → dashboard → K-Means → hasil
+- [ ] Ukur NFR-01, NFR-03, NFR-04; catat hasil
+- [ ] Tangkapan layar setiap halaman untuk laporan
+- [ ] Laporan PJBL: pembagian peran AI (PRD §1.2), keterbatasan (§9.8, §9.9), Open Questions
+- [ ] Perbarui PRD bila ada penyimpangan
+
+## Catatan (penyimpangan / potongan / asumsi baru)
+
+| Tanggal | FEAT | Catatan |
+|---|---|---|
+| | | |
