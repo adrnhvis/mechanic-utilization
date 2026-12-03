@@ -6,6 +6,7 @@ use App\Filament\Widgets\BillingSummaryTable;
 use App\Filament\Widgets\DataCoverageBanner;
 use App\Filament\Widgets\JobEfficiencySummary;
 use App\Filament\Widgets\KpiOverview;
+use App\Filament\Widgets\MechanicPerformanceTable;
 use App\Filament\Widgets\ShiftAnalysisTable;
 use App\Filament\Widgets\WorkOrderStatusChart;
 use Filament\Forms\Components\Select;
@@ -31,6 +32,7 @@ class Dashboard extends BaseDashboard
             JobEfficiencySummary::class,
             WorkOrderStatusChart::class,
             ShiftAnalysisTable::class,
+            MechanicPerformanceTable::class,
         ];
     }
 

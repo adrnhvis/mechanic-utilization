@@ -7,6 +7,7 @@ use App\Enums\VstSource;
 use App\Models\Anomaly;
 use App\Models\DailyWorkload;
 use App\Models\JobBlock;
+use App\Models\Mechanic;
 use App\Models\WorkLog;
 use App\Services\Settings\SettingsRepository;
 use App\Services\Status\WorkOrderStatusResolver;
@@ -83,6 +84,7 @@ final class MetricsService
             'over_contract_minutes' => $over,
             'value_recorded_rupiah' => $this->valueRecorded($recorded, $setting),
             'per_shift' => $this->perShift($logs, $period['days'], $setting),
+            'per_mechanic' => $this->perMechanic($logs, $blocks, $setting),
             'weeks' => round($period['days'] / 7, 2),
             'fee_period_rupiah' => $this->feePeriod($period['days'], $setting),
             'rate_per_mechanic_hour_rupiah' => $this->ratePerMechanicHour($setting),
@@ -205,6 +207,48 @@ final class MetricsService
             ->map(fn (Collection $day): int => (int) $day->sum('duration_minutes'));
 
         return (int) $perDay->sum(fn (int $recordedDay): int => $this->calc->overContractMinutes($recordedDay, $billedPerDay));
+    }
+
+    /**
+     * Per mekanik (R-17, R-18). Penyebut utilisasi = shift tercatat × Hm (bukan kapasitas kontrak).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function perMechanic(Collection $logs, Collection $blocks, $setting): array
+    {
+        $dengan = $logs->filter(fn ($l) => $l->mechanic_id !== null);
+        $ids = $dengan->pluck('mechanic_id')->unique();
+        $kode = Mechanic::query()->whereIn('id', $ids)->get(['id', 'code', 'name', 'is_registered'])->keyBy('id');
+
+        $rows = [];
+        foreach ($dengan->groupBy('mechanic_id') as $mid => $ml) {
+            $recorded = (int) $ml->sum('duration_minutes');
+            $shiftTercatat = $ml->filter(fn ($l) => (int) $l->duration_minutes > 0)
+                ->map(fn ($l) => CarbonImmutable::parse($l->work_date)->toDateString().'|'.$l->shift)
+                ->unique()->count();
+            $mb = $blocks->where('mechanic_id', $mid);
+            $vst = (int) $mb->sum(fn ($b) => $b->effectiveVstMinutes((int) $setting->default_vst_minutes));
+            $actual = (int) $mb->sum('total_minutes');
+
+            $rows[] = [
+                'mechanic_id' => (int) $mid,
+                'code' => $kode[$mid]->code ?? '?',
+                'name' => $kode[$mid]->name ?? '',
+                'is_registered' => (bool) ($kode[$mid]->is_registered ?? false),
+                'shifts_worked' => $shiftTercatat,
+                'capacity_minutes' => $shiftTercatat * (int) $setting->minutes_per_shift,
+                'recorded_minutes' => $recorded,
+                'idle_minutes' => $shiftTercatat * (int) $setting->minutes_per_shift - $recorded,
+                'utilization_bp' => $this->calc->mechanicUtilizationBp($recorded, $shiftTercatat, (int) $setting->minutes_per_shift),
+                'block_count' => $mb->count(),
+                'vst_minutes' => $vst,
+                'efficiency_bp' => $this->calc->efficiencyBp($vst, $actual),
+            ];
+        }
+
+        usort($rows, fn (array $a, array $b): int => ($b['utilization_bp'] ?? -1) <=> ($a['utilization_bp'] ?? -1));
+
+        return $rows;
     }
 
     /**
