@@ -46,10 +46,10 @@ class Dashboard extends BaseDashboard
                 ->live(),
             Select::make('month')
                 ->label('Bulan')
-                ->options(array_merge(['' => 'Full Year'], [
+                ->options([''=>'Full Year'] + [
                     1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
                     7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
-                ]))
+                ])
                 ->default(fn (): int => (int) $this->periodeDefault()['month'])
                 ->live(),
         ])->columns(2);
