@@ -82,6 +82,7 @@ final class MetricsService
             'idle_minutes' => $this->calc->idleMinutes($billed, $recorded),
             'over_contract_minutes' => $over,
             'value_recorded_rupiah' => $this->valueRecorded($recorded, $setting),
+            'per_shift' => $this->perShift($logs, $period['days'], $setting),
             'weeks' => round($period['days'] / 7, 2),
             'fee_period_rupiah' => $this->feePeriod($period['days'], $setting),
             'rate_per_mechanic_hour_rupiah' => $this->ratePerMechanicHour($setting),
@@ -204,6 +205,33 @@ final class MetricsService
             ->map(fn (Collection $day): int => (int) $day->sum('duration_minutes'));
 
         return (int) $perDay->sum(fn (int $recordedDay): int => $this->calc->overContractMinutes($recordedDay, $billedPerDay));
+    }
+
+    /**
+     * Per shift (R-16): Billed = D × M × H per shift; Recorded dari log shift itu.
+     * Shift di luar shifts_per_day tidak punya kapasitas (Billed 0, utilisasi null).
+     *
+     * @return array<string, array{billed: int, recorded: int, utilization_bp: ?int, waiting_travel: int}>
+     */
+    private function perShift(Collection $logs, int $days, $setting): array
+    {
+        $urutan = ['morning' => 1, 'evening' => 2, 'overnight' => 3];
+        $out = [];
+        foreach ($urutan as $shift => $urut) {
+            $dalam = $urut <= (int) $setting->shifts_per_day;
+            $rekam = $logs->where('shift', $shift);
+            $recorded = (int) $rekam->sum('duration_minutes');
+            $billed = $dalam ? $this->calc->billedMinutes($days, $setting->mechanics_per_shift, $setting->minutes_per_shift, 1) : 0;
+
+            $out[$shift] = [
+                'billed' => $billed,
+                'recorded' => $recorded,
+                'utilization_bp' => $dalam ? $this->calc->shiftUtilizationBp($recorded, $days, $setting->mechanics_per_shift, $setting->minutes_per_shift) : null,
+                'waiting_travel' => (int) $rekam->where('is_waiting_travel', true)->sum('duration_minutes'),
+            ];
+        }
+
+        return $out;
     }
 
     /** R-07: fee periode = round(F × D ÷ 7). Prorata per hari kalender, bukan W. */

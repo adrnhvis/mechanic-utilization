@@ -6,6 +6,7 @@ use App\Filament\Widgets\BillingSummaryTable;
 use App\Filament\Widgets\DataCoverageBanner;
 use App\Filament\Widgets\JobEfficiencySummary;
 use App\Filament\Widgets\KpiOverview;
+use App\Filament\Widgets\ShiftAnalysisTable;
 use App\Filament\Widgets\WorkOrderStatusChart;
 use Filament\Forms\Components\Select;
 use Filament\Pages\Dashboard as BaseDashboard;
@@ -29,6 +30,7 @@ class Dashboard extends BaseDashboard
             BillingSummaryTable::class,
             JobEfficiencySummary::class,
             WorkOrderStatusChart::class,
+            ShiftAnalysisTable::class,
         ];
     }
 
@@ -46,7 +48,7 @@ class Dashboard extends BaseDashboard
                 ->live(),
             Select::make('month')
                 ->label('Bulan')
-                ->options([''=>'Full Year'] + [
+                ->options(['' => 'Full Year'] + [
                     1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
                     7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
                 ])
