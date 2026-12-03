@@ -1,0 +1,61 @@
+<?php
+
+namespace Tests\Feature\Dashboard;
+
+use App\Enums\ImportStatus;
+use App\Models\Import;
+use App\Models\JobBlock;
+use App\Models\Mechanic;
+use App\Models\User;
+use App\Models\WorkLog;
+use App\Services\Metrics\MetricsService;
+use App\Services\Settings\SettingsRepository;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class MetricsServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_metrik_periode_dari_data_kecil_sesuai_hitungan_tangan(): void
+    {
+        $import = Import::query()->create([
+            'user_id' => User::factory()->create()->id, 'original_filename' => 'n.xlsx', 'stored_path' => 'n.xlsx',
+            'file_hash' => str_repeat('m', 64), 'period_year' => 2026, 'period_month' => 11,
+            'status' => ImportStatus::Completed, 'is_active' => true,
+        ]);
+        $mp = Mechanic::query()->create(['code' => 'MP', 'name' => 'MP', 'name_normalized' => 'mp', 'is_registered' => true]);
+
+        // Satu hari (2026-11-02) dengan 2 blok dan log yang mencakup 2490 menit recorded.
+        $logs = [
+            ['mo' => 'MO1', 'menit' => 2190, 'travel' => false],
+            ['mo' => 'MO2', 'menit' => 300, 'travel' => true],
+        ];
+        foreach ($logs as $i => $l) {
+            WorkLog::query()->create([
+                'import_id' => $import->id, 'sheet_name' => '02', 'excel_row' => 6 + $i, 'row_seq' => $i,
+                'work_date' => '2026-11-02', 'period_year' => 2026, 'period_month' => 11, 'iso_year' => 2026, 'iso_week' => 45,
+                'shift' => 'morning', 'mechanic_id' => $mp->id, 'mo_number' => $l['mo'], 'duration_minutes' => $l['menit'],
+                'is_duration_valid' => true, 'is_waiting_travel' => $l['travel'],
+            ]);
+            JobBlock::query()->create([
+                'job_block_code' => "2026-11-02|S1|MP|{$l['mo']}|1", 'display_job_id' => "02|S1|MP|{$i}",
+                'import_id' => $import->id, 'work_date' => '2026-11-02', 'period_year' => 2026, 'period_month' => 11,
+                'shift' => 'morning', 'mechanic_id' => $mp->id, 'mo_number' => $l['mo'], 'seq' => 1, 'entry_count' => 1,
+                'total_minutes' => $l['menit'], 'vst_excel_minutes' => $l['menit'] + 30, 'vst_excel_count' => 1,
+                'exceeds_shift_limit' => false,
+            ]);
+        }
+
+        // Billed harian = 2 x 480 x 3 = 2880, D = 1 hari covered dari DailyWorkload yang belum dibuat,
+        // jadi D diatur lewat Calendar agar hasilnya deterministik.
+        app(SettingsRepository::class)->current()->update(['day_basis' => 'calendar']);
+        $m = app(MetricsService::class)->forPeriod(2026, 11);
+
+        $this->assertSame(30 * 2 * 480 * 3, $m['billed_minutes']);
+        $this->assertSame(2490, $m['recorded_minutes']);
+        $this->assertSame(2, $m['block_count']);
+        $this->assertSame(300, $m['waiting_travel_minutes']);
+        $this->assertSame(2, $m['active_mo_count']);
+    }
+}

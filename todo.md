@@ -98,10 +98,10 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 
 ## FEAT-08 Executive Dashboard — Hari 5 · 9 jam · dependensi: FEAT-04, FEAT-07
 
-- [ ] `Period`, `PeriodResolver` (covered/calendar, W1–W5, Full Year)
-- [ ] `MetricsService` + `DashboardMetrics` + unit test contoh baku (R-01..R-20)
-- [ ] Page `Dashboard` + filter Tahun/Bulan + empty state global
-- [ ] `DataCoverageBanner`, `KpiOverview`, `BillingSummaryTable`
+- [x] `Period`, `PeriodResolver` (covered/calendar, Full Year; W1–W5 belum)
+- [x] `MetricsService` + kalkulator + unit test contoh baku (R-01..R-20 inti; DTO belum)
+- [x] Page `Dashboard` + filter Tahun/Bulan (empty state global belum)
+- [x] `KpiOverview` (banner dan billing belum)
 - [ ] `JobEfficiencySummary`, `WorkOrderStatusChart`
 - [ ] `PeriodBreakdownTable` + `PeriodBreakdownChart`
 - [ ] `ShiftAnalysisTable` + chart *(potong #4)*

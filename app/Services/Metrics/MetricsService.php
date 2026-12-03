@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Services\Metrics;
+
+use App\Enums\PendingReason;
+use App\Enums\VstSource;
+use App\Models\Anomaly;
+use App\Models\JobBlock;
+use App\Models\WorkLog;
+use App\Services\Settings\SettingsRepository;
+use App\Services\Status\WorkOrderStatusResolver;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+
+/**
+ * Menyusun angka dashboard untuk satu periode (FEAT-08 bagian d dan e).
+ * Membaca tabel dan memanggil MetricsCalculator. Tidak ada format tampilan di sini.
+ */
+final class MetricsService
+{
+    public function __construct(
+        private readonly MetricsCalculator $calc,
+        private readonly PeriodResolver $periods,
+        private readonly WorkOrderStatusResolver $status,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function forPeriod(int $year, ?int $month): array
+    {
+        $setting = app(SettingsRepository::class)->current();
+        $period = $this->periods->resolve($year, $month);
+
+        $start = $period['start']->toDateString();
+        $end = $period['end']->toDateString();
+
+        $billed = $this->calc->billedMinutes($period['days'], $setting->mechanics_per_shift, $setting->minutes_per_shift, $setting->shifts_per_day);
+
+        $logs = WorkLog::query()
+            ->whereBetween('work_date', [$start, $end])
+            ->where('duration_minutes', '>', 0)
+            ->get(['work_date', 'shift', 'mechanic_id', 'duration_minutes', 'is_waiting_travel', 'mo_number']);
+
+        $recorded = (int) $logs->sum('duration_minutes');
+        $waitingTravel = (int) $logs->where('is_waiting_travel', true)->sum('duration_minutes');
+
+        $blocks = JobBlock::query()
+            ->whereBetween('work_date', [$start, $end])
+            ->where('total_minutes', '>', 0)
+            ->get();
+
+        $defaultVst = (int) $setting->default_vst_minutes;
+        $vstEffective = 0;
+        $vstDefault = 0;
+        $actual = 0;
+        foreach ($blocks as $block) {
+            $eff = $block->effectiveVstMinutes($defaultVst);
+            $vstEffective += $eff;
+            $actual += $block->total_minutes;
+            if ($block->vstSource() === VstSource::Default) {
+                $vstDefault += $eff;
+            }
+        }
+
+        $moNumbers = $blocks->pluck('mo_number')->all();
+        $activeMo = $this->calc->activeMoCount($moNumbers);
+        $pending = $this->pendingBreakdown($end, array_values(array_unique(array_filter($moNumbers))));
+        $done = $activeMo - array_sum($pending);
+
+        $over = $this->overContract($logs, $setting);
+
+        return [
+            'period' => $period,
+            'days' => $period['days'],
+            'billed_minutes' => $billed,
+            'recorded_minutes' => $recorded,
+            'utilization_bp' => $this->calc->utilizationBp($recorded, $billed),
+            'idle_minutes' => $this->calc->idleMinutes($billed, $recorded),
+            'over_contract_minutes' => $over,
+            'value_recorded_rupiah' => $this->valueRecorded($recorded, $setting),
+            'waiting_travel_minutes' => $waitingTravel,
+            'waiting_travel_bp' => $recorded > 0 ? (int) round(10000 * $waitingTravel / $recorded) : null,
+            'block_count' => $blocks->count(),
+            'vst_effective_minutes' => $vstEffective,
+            'vst_default_minutes' => $vstDefault,
+            'actual_block_minutes' => $actual,
+            'efficiency_bp' => $this->calc->efficiencyBp($vstEffective, $actual),
+            'default_vst_share_bp' => $this->calc->defaultVstShareBp($vstDefault, $vstEffective),
+            'std_hours_earned_minutes' => $this->calc->stdHoursEarnedMinutes($vstEffective),
+            'active_mo_count' => $activeMo,
+            'mo_done' => $done,
+            'mo_pending' => array_sum($pending),
+            'mo_pending_breakdown' => $pending,
+            'job_done_bp' => $this->calc->jobDoneBp($done, $activeMo),
+            'avg_minutes_per_mo' => $this->calc->averageMinutesPerMo($actual, $activeMo),
+            'exceeds_shift_count' => Anomaly::query()
+                ->where('code', 'EXCEEDS_MAX_SHIFT_HOURS')
+                ->whereBetween('work_date', [$start, $end])
+                ->count(),
+        ];
+    }
+
+    /**
+     * Status MO as-of tanggal akhir periode (R-13). Hasil dikelompokkan per alasan Pending.
+     *
+     * @param  list<string>  $moNumbers
+     * @return array{waiting_part: int, move_job: int, hand_over: int, no_keyword: int}
+     */
+    private function pendingBreakdown(string $endDate, array $moNumbers): array
+    {
+        $result = ['waiting_part' => 0, 'move_job' => 0, 'hand_over' => 0, 'no_keyword' => 0];
+        if ($moNumbers === []) {
+            return $result;
+        }
+
+        $asOf = CarbonImmutable::parse($endDate);
+        $logsByMo = WorkLog::query()
+            ->whereIn('mo_number', $moNumbers)
+            ->whereDate('work_date', '<=', $endDate)
+            ->get(['work_date', 'shift', 'start_at', 'sheet_name', 'excel_row', 'status_hit', 'pending_reason_hit', 'mo_number'])
+            ->groupBy('mo_number');
+
+        foreach ($logsByMo as $mo => $logs) {
+            $resolved = $this->status->asOf(
+                collect($logs)->map(fn (WorkLog $l): array => [
+                    'work_date' => CarbonImmutable::parse($l->work_date),
+                    'shift' => $l->shift,
+                    'start_at' => $l->start_at,
+                    'sheet_name' => $l->sheet_name,
+                    'excel_row' => $l->excel_row,
+                    'status_hit' => $l->status_hit?->value,
+                    'pending_reason_hit' => $l->pending_reason_hit?->value,
+                ]),
+                $asOf,
+            );
+
+            if ($resolved['status']->value !== 'pending') {
+                continue;
+            }
+
+            $reason = $resolved['pending_reason'];
+            $key = match ($reason) {
+                PendingReason::WaitingPart => 'waiting_part',
+                PendingReason::MoveJob => 'move_job',
+                PendingReason::HandOver => 'hand_over',
+                default => 'no_keyword',
+            };
+            $result[$key]++;
+        }
+
+        return $result;
+    }
+
+    /** Over Contract periode = Σ max(0, Recorded − Billed) per hari (R-04). */
+    private function overContract(Collection $logs, $setting): int
+    {
+        $billedPerDay = $setting->mechanics_per_shift * $setting->minutes_per_shift * $setting->shifts_per_day;
+        $perDay = $logs->groupBy(fn ($l): string => CarbonImmutable::parse($l->work_date)->toDateString())
+            ->map(fn (Collection $day): int => (int) $day->sum('duration_minutes'));
+
+        return (int) $perDay->sum(fn (int $recordedDay): int => $this->calc->overContractMinutes($recordedDay, $billedPerDay));
+    }
+
+    /** Nilai Recorded dalam rupiah (R-08): Recorded × F ÷ (M × Hm × S × W). */
+    private function valueRecorded(int $recordedMinutes, $setting): ?int
+    {
+        $denominator = $setting->mechanics_per_shift * $setting->minutes_per_shift * $setting->shifts_per_day * $setting->days_per_week;
+        if ($denominator <= 0) {
+            return null;
+        }
+
+        return (int) round($recordedMinutes * $setting->weekly_fee_rupiah / $denominator);
+    }
+}
