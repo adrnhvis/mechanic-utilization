@@ -58,4 +58,33 @@ class MetricsServiceTest extends TestCase
         $this->assertSame(300, $m['waiting_travel_minutes']);
         $this->assertSame(2, $m['active_mo_count']);
     }
+
+    public function test_hari_terakhir_periode_ikut_dihitung_recorded_dan_blok(): void
+    {
+        $import = Import::query()->create([
+            'user_id' => User::factory()->create()->id, 'original_filename' => 'l.xlsx', 'stored_path' => 'l.xlsx',
+            'file_hash' => str_repeat('l', 64), 'period_year' => 2026, 'period_month' => 11,
+            'status' => ImportStatus::Completed, 'is_active' => true,
+        ]);
+        $mp = Mechanic::query()->create(['code' => 'ZZ', 'name' => 'ZZ', 'name_normalized' => 'zz', 'is_registered' => true]);
+
+        // Hari terakhir bulan (30 November). Batas akhir harus tetap ikut.
+        WorkLog::query()->create([
+            'import_id' => $import->id, 'sheet_name' => '30', 'excel_row' => 6, 'row_seq' => 0,
+            'work_date' => '2026-11-30', 'period_year' => 2026, 'period_month' => 11, 'iso_year' => 2026, 'iso_week' => 48,
+            'shift' => 'morning', 'mechanic_id' => $mp->id, 'mo_number' => 'MOAKHIR', 'duration_minutes' => 120, 'is_duration_valid' => true,
+        ]);
+        JobBlock::query()->create([
+            'job_block_code' => '2026-11-30|S1|ZZ|MOAKHIR|1', 'display_job_id' => '30|S1|ZZ|1', 'import_id' => $import->id,
+            'work_date' => '2026-11-30', 'period_year' => 2026, 'period_month' => 11, 'shift' => 'morning',
+            'mechanic_id' => $mp->id, 'mo_number' => 'MOAKHIR', 'seq' => 1, 'entry_count' => 1, 'total_minutes' => 120,
+            'vst_excel_count' => 0, 'exceeds_shift_limit' => false,
+        ]);
+
+        app(SettingsRepository::class)->current()->update(['day_basis' => 'calendar']);
+        $m = app(MetricsService::class)->forPeriod(2026, 11);
+
+        $this->assertSame(120, $m['recorded_minutes'], 'Log tanggal 30 harus ikut.');
+        $this->assertSame(1, $m['block_count'], 'Blok tanggal 30 harus ikut.');
+    }
 }

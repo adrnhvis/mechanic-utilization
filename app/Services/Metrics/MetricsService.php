@@ -5,6 +5,7 @@ namespace App\Services\Metrics;
 use App\Enums\PendingReason;
 use App\Enums\VstSource;
 use App\Models\Anomaly;
+use App\Models\DailyWorkload;
 use App\Models\JobBlock;
 use App\Models\WorkLog;
 use App\Services\Settings\SettingsRepository;
@@ -38,7 +39,7 @@ final class MetricsService
         $billed = $this->calc->billedMinutes($period['days'], $setting->mechanics_per_shift, $setting->minutes_per_shift, $setting->shifts_per_day);
 
         $logs = WorkLog::query()
-            ->whereBetween('work_date', [$start, $end])
+            ->whereDate('work_date', '>=', $start)->whereDate('work_date', '<=', $end)
             ->where('duration_minutes', '>', 0)
             ->get(['work_date', 'shift', 'mechanic_id', 'duration_minutes', 'is_waiting_travel', 'mo_number']);
 
@@ -46,7 +47,7 @@ final class MetricsService
         $waitingTravel = (int) $logs->where('is_waiting_travel', true)->sum('duration_minutes');
 
         $blocks = JobBlock::query()
-            ->whereBetween('work_date', [$start, $end])
+            ->whereDate('work_date', '>=', $start)->whereDate('work_date', '<=', $end)
             ->where('total_minutes', '>', 0)
             ->get();
 
@@ -94,11 +95,45 @@ final class MetricsService
             'mo_pending_breakdown' => $pending,
             'job_done_bp' => $this->calc->jobDoneBp($done, $activeMo),
             'avg_minutes_per_mo' => $this->calc->averageMinutesPerMo($actual, $activeMo),
+            'missing_days' => $this->missingDays($period),
             'exceeds_shift_count' => Anomaly::query()
                 ->where('code', 'EXCEEDS_MAX_SHIFT_HOURS')
-                ->whereBetween('work_date', [$start, $end])
+                ->whereDate('work_date', '>=', $start)->whereDate('work_date', '<=', $end)
                 ->count(),
         ];
+    }
+
+    /**
+     * Hari dalam rentang covered yang tidak punya work log (banner data tidak lengkap, FEAT-08 bagian c).
+     *
+     * @return list<string> tanggal Y-m-d
+     */
+    private function missingDays(array $period): array
+    {
+        if ($period['days'] === 0) {
+            return [];
+        }
+
+        $start = $period['start'];
+        $lastCovered = $start->addDays($period['days'] - 1)->toDateString();
+
+        // Sumber sama dengan PeriodResolver (daily_workloads.has_data), supaya covered dan peringatan konsisten.
+        $adaData = DailyWorkload::query()
+            ->whereDate('work_date', '>=', $start->toDateString())
+            ->whereDate('work_date', '<=', $lastCovered)
+            ->where('has_data', true)
+            ->get()
+            ->map(fn (DailyWorkload $d): string => CarbonImmutable::parse($d->work_date)->toDateString())
+            ->all();
+
+        $hari = [];
+        for ($d = $start; $d->toDateString() <= $lastCovered; $d = $d->addDay()) {
+            if (! in_array($d->toDateString(), $adaData, true)) {
+                $hari[] = $d->toDateString();
+            }
+        }
+
+        return $hari;
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Widgets\DataCoverageBanner;
 use App\Filament\Widgets\KpiOverview;
 use Filament\Forms\Components\Select;
 use Filament\Pages\Dashboard as BaseDashboard;
@@ -20,6 +21,7 @@ class Dashboard extends BaseDashboard
     public function getWidgets(): array
     {
         return [
+            DataCoverageBanner::class,
             KpiOverview::class,
         ];
     }
