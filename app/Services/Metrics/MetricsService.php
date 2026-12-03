@@ -85,6 +85,7 @@ final class MetricsService
             'value_recorded_rupiah' => $this->valueRecorded($recorded, $setting),
             'per_shift' => $this->perShift($logs, $period['days'], $setting),
             'per_mechanic' => $this->perMechanic($logs, $blocks, $setting),
+            'anomaly_counts' => $this->anomalyCounts($start, $end),
             'weeks' => round($period['days'] / 7, 2),
             'fee_period_rupiah' => $this->feePeriod($period['days'], $setting),
             'rate_per_mechanic_hour_rupiah' => $this->ratePerMechanicHour($setting),
@@ -207,6 +208,22 @@ final class MetricsService
             ->map(fn (Collection $day): int => (int) $day->sum('duration_minutes'));
 
         return (int) $perDay->sum(fn (int $recordedDay): int => $this->calc->overContractMinutes($recordedDay, $billedPerDay));
+    }
+
+    /**
+     * Jumlah anomali per kode pada periode, dari import aktif (FEAT-08 komponen 12).
+     *
+     * @return array<string, int>
+     */
+    private function anomalyCounts(string $start, string $end): array
+    {
+        return Anomaly::query()
+            ->whereHas('import', fn ($q) => $q->where('is_active', true))
+            ->where(fn ($q) => $q->whereNull('work_date')->orWhereBetween('work_date', [$start, $end]))
+            ->get()
+            ->groupBy(fn (Anomaly $a): string => $a->code->value)
+            ->map->count()
+            ->all();
     }
 
     /**

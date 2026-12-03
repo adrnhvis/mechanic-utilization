@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Widgets\BillingSummaryTable;
 use App\Filament\Widgets\DataCoverageBanner;
+use App\Filament\Widgets\DataQualityPanel;
 use App\Filament\Widgets\JobEfficiencySummary;
 use App\Filament\Widgets\KpiOverview;
 use App\Filament\Widgets\MechanicPerformanceTable;
@@ -33,6 +34,7 @@ class Dashboard extends BaseDashboard
             WorkOrderStatusChart::class,
             ShiftAnalysisTable::class,
             MechanicPerformanceTable::class,
+            DataQualityPanel::class,
         ];
     }
 

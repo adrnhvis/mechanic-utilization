@@ -33,6 +33,7 @@ class WorkOrderStatusChart extends ChartWidget
         return [
             'datasets' => [[
                 'data' => [$m['mo_done'], $p['waiting_part'], $p['move_job'], $p['hand_over'], $p['no_keyword']],
+                'backgroundColor' => ['#16a34a', '#dc2626', '#ea580c', '#ca8a04', '#6b7280'],
             ]],
             'labels' => ['Done', 'Waiting Part', 'Move Job', 'Hand Over', 'Belum Ada Status'],
         ];
