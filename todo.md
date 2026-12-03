@@ -102,7 +102,7 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 - [x] `MetricsService` + kalkulator + unit test contoh baku (R-01..R-20 inti; DTO belum)
 - [x] Page `Dashboard` + filter Tahun/Bulan (empty state global belum)
 - [x] `KpiOverview` (banner dan billing belum)
-- [ ] `JobEfficiencySummary`, `WorkOrderStatusChart`
+- [ ] `JobEfficiencySummary` (belum), `WorkOrderStatusChart` (belum)
 - [ ] `PeriodBreakdownTable` + `PeriodBreakdownChart`
 - [ ] `ShiftAnalysisTable` + chart *(potong #4)*
 - [ ] `MechanicPerformanceTable` *(potong #4: kolom detail)*

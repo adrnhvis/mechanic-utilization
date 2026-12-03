@@ -2,8 +2,11 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Widgets\BillingSummaryTable;
 use App\Filament\Widgets\DataCoverageBanner;
+use App\Filament\Widgets\JobEfficiencySummary;
 use App\Filament\Widgets\KpiOverview;
+use App\Filament\Widgets\WorkOrderStatusChart;
 use Filament\Forms\Components\Select;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
@@ -23,6 +26,9 @@ class Dashboard extends BaseDashboard
         return [
             DataCoverageBanner::class,
             KpiOverview::class,
+            BillingSummaryTable::class,
+            JobEfficiencySummary::class,
+            WorkOrderStatusChart::class,
         ];
     }
 

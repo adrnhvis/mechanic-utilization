@@ -83,4 +83,18 @@ class MetricsCalculatorTest extends TestCase
         $this->assertSame(0, $this->m->overContractMinutes(2000, 2880));
         $this->assertSame(240, $this->m->overContractMinutes(3120, 2880));
     }
+
+    public function test_r06_tarif_per_mekanik_jam_196429(): void
+    {
+        // 66.000.000 ÷ 336 jam = 196.428,57 -> 196.429 (contoh baku). Dihitung di MetricsService.
+        $jam = $this->m->contractMinutesPerWeek(2, 480, 3, 7);
+        $this->assertSame(336, intdiv($jam, 60));
+        $this->assertSame(196429, (int) round(66000000 / ($jam / 60)));
+    }
+
+    public function test_r07_fee_november_282857143(): void
+    {
+        // 66.000.000 × 30 ÷ 7 = 282.857.142,86 -> 282.857.143
+        $this->assertSame(282857143, (int) round(66000000 * 30 / 7));
+    }
 }

@@ -80,6 +80,10 @@ final class MetricsService
             'idle_minutes' => $this->calc->idleMinutes($billed, $recorded),
             'over_contract_minutes' => $over,
             'value_recorded_rupiah' => $this->valueRecorded($recorded, $setting),
+            'weeks' => round($period['days'] / 7, 2),
+            'fee_period_rupiah' => $this->feePeriod($period['days'], $setting),
+            'rate_per_mechanic_hour_rupiah' => $this->ratePerMechanicHour($setting),
+            'contract_minutes_per_week' => $this->calc->contractMinutesPerWeek($setting->mechanics_per_shift, $setting->minutes_per_shift, $setting->shifts_per_day, $setting->days_per_week),
             'waiting_travel_minutes' => $waitingTravel,
             'waiting_travel_bp' => $recorded > 0 ? (int) round(10000 * $waitingTravel / $recorded) : null,
             'block_count' => $blocks->count(),
@@ -94,6 +98,7 @@ final class MetricsService
             'mo_pending' => array_sum($pending),
             'mo_pending_breakdown' => $pending,
             'job_done_bp' => $this->calc->jobDoneBp($done, $activeMo),
+            'done_per_day' => $period['days'] > 0 ? round($done / $period['days'], 2) : null,
             'avg_minutes_per_mo' => $this->calc->averageMinutesPerMo($actual, $activeMo),
             'missing_days' => $this->missingDays($period),
             'exceeds_shift_count' => Anomaly::query()
@@ -195,6 +200,20 @@ final class MetricsService
             ->map(fn (Collection $day): int => (int) $day->sum('duration_minutes'));
 
         return (int) $perDay->sum(fn (int $recordedDay): int => $this->calc->overContractMinutes($recordedDay, $billedPerDay));
+    }
+
+    /** R-07: fee periode = round(F × D ÷ 7). Prorata per hari kalender, bukan W. */
+    private function feePeriod(int $days, $setting): int
+    {
+        return (int) round($setting->weekly_fee_rupiah * $days / 7);
+    }
+
+    /** R-06: tarif = F ÷ jam kontrak per minggu. Null jika jam nol. */
+    private function ratePerMechanicHour($setting): ?int
+    {
+        $jam = $this->calc->contractMinutesPerWeek($setting->mechanics_per_shift, $setting->minutes_per_shift, $setting->shifts_per_day, $setting->days_per_week);
+
+        return $jam > 0 ? (int) round($setting->weekly_fee_rupiah / ($jam / 60)) : null;
     }
 
     /** Nilai Recorded dalam rupiah (R-08): Recorded × F ÷ (M × Hm × S × W). */
