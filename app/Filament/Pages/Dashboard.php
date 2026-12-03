@@ -36,16 +36,6 @@ class Dashboard extends BaseDashboard
 
     protected static ?int $navigationSort = 1;
 
-    public function mount(): void
-    {
-        // Sumber tunggal untuk default: dropdown dan widget membaca nilai yang sama.
-        $default = $this->periodeDefault();
-        $this->filters = array_merge([
-            'year' => $default['year'],
-            'month' => $default['month'],
-        ], $this->filters ?? []);
-    }
-
     public function filtersForm(Schema $schema): Schema
     {
         return $schema->components([
