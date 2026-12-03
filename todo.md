@@ -92,9 +92,9 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 
 ## FEAT-06 Anomali Data — Hari 4 · 2,5 jam · dependensi: FEAT-04
 
-- [ ] `AnomalyResource` list + filter + `urlFor()`
-- [ ] Widget `AnomalyCountsByCode`
-- [ ] Test AC-06-1..4
+- [x] `AnomalyResource` list + filter + `urlFor()`
+- [x] Widget `AnomalyCountsByCode`
+- [x] Test AC-06-1..4
 
 ## FEAT-08 Executive Dashboard — Hari 5 · 9 jam · dependensi: FEAT-04, FEAT-07
 
