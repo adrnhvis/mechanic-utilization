@@ -50,6 +50,16 @@ class ImportPersisterTest extends TestCase
             'duration_minutes' => 60,
             'is_duration_valid' => true,
             'carried_fields' => ['date'],
+            'mechanic_id' => null,
+            'mechanic_unknown' => false,
+            'mechanic_code' => 'MP',
+            'shift_raw' => 'morning',
+            'start_at' => CarbonImmutable::create(2026, 11, 1, 7, 0),
+            'finish_at' => CarbonImmutable::create(2026, 11, 1, 8, 0),
+            'status_hit' => null,
+            'pending_reason_hit' => null,
+            'is_waiting_travel' => false,
+            'row_key' => '01-'.$baris,
         ];
     }
 

@@ -65,6 +65,11 @@ final class WorkbookReader
             $result[$sheet->getTitle()] = $rows;
         }
 
+        // Lepaskan workbook setelah data disalin ke array, supaya memori tidak menumpuk
+        // ketika beberapa import dibaca dalam satu proses (batas memori PHP 512 MB).
+        $spreadsheet->disconnectWorksheets();
+        unset($spreadsheet);
+
         return $result;
     }
 

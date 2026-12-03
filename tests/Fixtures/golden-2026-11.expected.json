@@ -35,5 +35,16 @@
                 "S3": 5
             }
         }
+    },
+    "blok_sheet_01": {
+        "catatan": "total_minutes dihitung dari sel mentah: (finish - start) x 1440, dijumlah per blok. Ditulis tangan untuk blok pertama (MP, MO 201961600101 = 71+160+109) dan kedua (FH, MO 201961600102 = 123+149).",
+        "2026-11-01|S1|MP|201961600101|1": {
+            "total_minutes": 340,
+            "entry_count": 3
+        },
+        "2026-11-01|S1|FH|201961600102|1": {
+            "total_minutes": 272,
+            "entry_count": 2
+        }
     }
 }

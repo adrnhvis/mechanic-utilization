@@ -22,12 +22,29 @@ final class ValueParser
             return null;
         }
 
+        // Sel Excel "0" pada kolom waktu berarti 00:00 (WorkbookReader menyimpan sel sebagai string).
+        if (is_string($value) && trim($value) === '0') {
+            return 0;
+        }
+
         if ($value instanceof DateTimeInterface) {
             return ((int) $value->format('H')) * 60 + (int) $value->format('i');
         }
 
         if (is_int($value) || is_float($value)) {
             return $this->serialFractionToMinutes((float) $value);
+        }
+
+        // WorkbookReader menyimpan sel sebagai teks. Pecahan hari Excel ("0.3125") harus dibaca sebagai angka.
+        // Pecahan Excel hanya untuk nilai < 1 ("0.3125") atau serial tanggal besar ("46296.3333").
+        // "07.30" tetap jam, karena bagian bulatnya 07 (bukan 0 dan bukan serial).
+        // Pecahan Excel: "0.625" (bagian bulat 0) atau "1.0840277778" (desimal >= 4 digit).
+        // "07.30" tetap jam: bagian bulat 07 dan hanya 2 digit desimal.
+        if (is_string($value) && preg_match('/^0\.\d+$/', trim($value)) === 1) {
+            return $this->serialFractionToMinutes((float) trim($value));
+        }
+        if (is_string($value) && preg_match('/^\d+\.\d{4,}$/', trim($value)) === 1) {
+            return $this->serialFractionToMinutes((float) trim($value));
         }
 
         return $this->parseTimeText((string) $value);

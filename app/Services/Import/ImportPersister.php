@@ -3,8 +3,11 @@
 namespace App\Services\Import;
 
 use App\Enums\ImportStatus;
+use App\Models\Anomaly;
 use App\Models\Import;
+use App\Models\JobBlock;
 use App\Models\WorkLog;
+use App\Services\Blocks\ImportRebuilder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,9 +21,13 @@ final class ImportPersister
     /**
      * @param  list<array<string, mixed>>  $logs  dari SheetParser (bentuk sudah siap simpan)
      */
-    public function persist(Import $import, array $logs): Import
+    /**
+     * @param  list<array<string, mixed>>  $logs  dari SheetParser (bentuk sudah siap simpan)
+     * @param  list<array{sheet: string, missing: list<string>}>  $headerIssues
+     */
+    public function persist(Import $import, array $logs, array $headerIssues = []): Import
     {
-        DB::transaction(function () use ($import, $logs): void {
+        DB::transaction(function () use ($import, $logs, $headerIssues): void {
             Import::query()
                 ->where('period_year', $import->period_year)
                 ->where('period_month', $import->period_month)
@@ -28,9 +35,25 @@ final class ImportPersister
                 ->where('id', '!=', $import->id)
                 ->update(['is_active' => false]);
 
-            WorkLog::query()
-                ->where('import_id', $import->id)
-                ->delete();
+            // Import lama periode ini diganti: work_logs, job_blocks (non-manual), dan anomali ikut hilang.
+            // job_blocks yang ber-vst_manual dipulihkan lewat ImportRebuilder dari daftar sebelum penghapusan.
+            $oldImportIds = Import::query()
+                ->where('period_year', $import->period_year)
+                ->where('period_month', $import->period_month)
+                ->where('id', '!=', $import->id)
+                ->pluck('id');
+
+            // Snapshot vst_manual SEBELUM blok lama dihapus (FR-02.7.5). Dipulihkan oleh ImportRebuilder.
+            $manualSnapshot = JobBlock::query()
+                ->whereNotNull('vst_manual_minutes')
+                ->whereIn('import_id', $oldImportIds->push($import->id))
+                ->get(['job_block_code', 'vst_manual_minutes', 'vst_manual_by', 'vst_manual_at'])
+                ->keyBy('job_block_code')
+                ->all();
+
+            Anomaly::query()->where('import_id', $import->id)->delete();
+            JobBlock::query()->whereIn('import_id', $oldImportIds)->orWhere('import_id', $import->id)->delete();
+            WorkLog::query()->where('import_id', $import->id)->delete();
 
             foreach (array_chunk($logs, self::CHUNK) as $chunk) {
                 WorkLog::query()->insert(array_map(
@@ -39,8 +62,24 @@ final class ImportPersister
                 ));
             }
 
+            $saved = WorkLog::query()->where('import_id', $import->id)->get();
+            $enriched = collect($logs)->map(fn (array $log): array => $log + [
+                'row_key' => $log['sheet_name'].'-'.$log['excel_row'],
+            ]);
+
+            $anomalyCount = app(ImportRebuilder::class)->rebuild(
+                $import->id,
+                $enriched,
+                $headerIssues,
+                (int) $import->period_year,
+                (int) $import->period_month,
+                $manualSnapshot,
+            );
+
             $import->forceFill([
-                'work_logs_created' => count($logs),
+                'work_logs_created' => $saved->count(),
+                'blocks_created' => JobBlock::query()->where('import_id', $import->id)->count(),
+                'anomaly_count' => $anomalyCount,
                 'status' => ImportStatus::Completed,
                 'is_active' => true,
             ])->save();

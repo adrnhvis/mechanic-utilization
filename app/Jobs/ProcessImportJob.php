@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\ImportStatus;
 use App\Models\Import;
+use App\Services\Blocks\WorkLogEnricher;
 use App\Services\Import\ImportPersister;
 use App\Services\Import\MechanicResolver;
 use App\Services\Import\SheetParser;
@@ -53,6 +54,7 @@ class ProcessImportJob implements ShouldQueue
 
             $logs = [];
             $warnings = [];
+            $headerIssues = [];
             $sheetsRead = 0;
 
             foreach ($sheets as $name => $rows) {
@@ -73,6 +75,9 @@ class ProcessImportJob implements ShouldQueue
                 $result = $parser->parse($name, $rows, $date->day($day));
                 $logs = array_merge($logs, $this->attachMechanics($result['logs'], $mechanics));
                 $warnings = array_merge($warnings, $result['warnings']);
+                if ($result['header_issue'] !== null) {
+                    $headerIssues[] = $result['header_issue'];
+                }
             }
 
             $import->forceFill([
@@ -81,7 +86,8 @@ class ProcessImportJob implements ShouldQueue
                 'warnings' => $warnings,
             ])->save();
 
-            $persister->persist($import, $logs);
+            $logs = $this->enrichLogs($logs);
+            $persister->persist($import, $logs, $headerIssues);
 
             $import->forceFill([
                 'status' => $warnings === [] ? ImportStatus::Completed : ImportStatus::CompletedWithWarnings,
@@ -96,6 +102,17 @@ class ProcessImportJob implements ShouldQueue
                 'finished_at' => now(),
             ])->save();
         }
+    }
+
+    /**
+     * Melengkapi log dengan start_at, finish_at, status, dan kode mekanik (FEAT-04).
+     *
+     * @param  list<array<string, mixed>>  $logs
+     * @return list<array<string, mixed>>
+     */
+    private function enrichLogs(array $logs): array
+    {
+        return app(WorkLogEnricher::class)->enrich($logs)->all();
     }
 
     /**
@@ -124,6 +141,7 @@ class ProcessImportJob implements ShouldQueue
         return array_map(function (array $log) use ($mechanics): array {
             $resolved = $mechanics->resolve($log['mechanic_raw']);
             $log['mechanic_id'] = $resolved['mechanic_id'] ?? null;
+            $log['mechanic_unknown'] = $resolved['unknown'] ?? false;
 
             return $log;
         }, $logs);

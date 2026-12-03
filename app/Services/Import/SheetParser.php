@@ -19,7 +19,7 @@ final class SheetParser
 
     /**
      * @param  array<int, array<int, string|null>>  $rows  baris => kolom(1-based) => teks
-     * @return array{logs: list<array<string, mixed>>, header_row: ?int, warnings: list<string>}
+     * @return array{logs: list<array<string, mixed>>, header_row: ?int, warnings: list<string>, header_issue: ?array{sheet: string, missing: list<string>}}
      */
     public function parse(string $sheetName, array $rows, CarbonImmutable $sheetDate): array
     {
@@ -30,6 +30,7 @@ final class SheetParser
                 'logs' => [],
                 'header_row' => null,
                 'warnings' => ["Sheet {$sheetName}: header tidak ditemukan: ".implode(', ', $located['missing'])],
+                'header_issue' => ['sheet' => $sheetName, 'missing' => $located['missing']],
             ];
         }
 
@@ -71,6 +72,7 @@ final class SheetParser
                 'excel_row' => $r,
                 'work_date' => $this->dateOr($data['date'], $sheetDate),
                 'shift' => $shift?->value,
+                'shift_raw' => $data['shift'],
                 'mechanic_raw' => $data['mechanic'],
                 'unit_number' => $data['unit_number'],
                 'mo_number' => $data['mo_number'],
@@ -87,7 +89,7 @@ final class SheetParser
             ];
         }
 
-        return ['logs' => $logs, 'header_row' => $located['header_row'], 'warnings' => []];
+        return ['logs' => $logs, 'header_row' => $located['header_row'], 'warnings' => [], 'header_issue' => null];
     }
 
     /**
