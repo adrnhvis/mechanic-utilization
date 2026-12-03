@@ -39,6 +39,7 @@ final class MetricsService
         $billed = $this->calc->billedMinutes($period['days'], $setting->mechanics_per_shift, $setting->minutes_per_shift, $setting->shifts_per_day);
 
         $logs = WorkLog::query()
+            ->whereHas('import', fn ($q) => $q->where('is_active', true))
             ->whereDate('work_date', '>=', $start)->whereDate('work_date', '<=', $end)
             ->where('duration_minutes', '>', 0)
             ->get(['work_date', 'shift', 'mechanic_id', 'duration_minutes', 'is_waiting_travel', 'mo_number']);
@@ -47,6 +48,7 @@ final class MetricsService
         $waitingTravel = (int) $logs->where('is_waiting_travel', true)->sum('duration_minutes');
 
         $blocks = JobBlock::query()
+            ->whereHas('import', fn ($q) => $q->where('is_active', true))
             ->whereDate('work_date', '>=', $start)->whereDate('work_date', '<=', $end)
             ->where('total_minutes', '>', 0)
             ->get();
@@ -102,6 +104,7 @@ final class MetricsService
             'avg_minutes_per_mo' => $this->calc->averageMinutesPerMo($actual, $activeMo),
             'missing_days' => $this->missingDays($period),
             'exceeds_shift_count' => Anomaly::query()
+                ->whereHas('import', fn ($q) => $q->where('is_active', true))
                 ->where('code', 'EXCEEDS_MAX_SHIFT_HOURS')
                 ->whereDate('work_date', '>=', $start)->whereDate('work_date', '<=', $end)
                 ->count(),
@@ -156,6 +159,7 @@ final class MetricsService
 
         $asOf = CarbonImmutable::parse($endDate);
         $logsByMo = WorkLog::query()
+            ->whereHas('import', fn ($q) => $q->where('is_active', true))
             ->whereIn('mo_number', $moNumbers)
             ->whereDate('work_date', '<=', $endDate)
             ->get(['work_date', 'shift', 'start_at', 'sheet_name', 'excel_row', 'status_hit', 'pending_reason_hit', 'mo_number'])

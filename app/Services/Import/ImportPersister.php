@@ -120,6 +120,10 @@ final class ImportPersister
             'duration_minutes' => $log['duration_minutes'],
             'is_duration_valid' => $log['is_duration_valid'],
             'carried_fields' => json_encode($log['carried_fields']),
+            'status_hit' => $log['status_hit'] ?? null,
+            'pending_reason_hit' => $log['pending_reason_hit'] ?? null,
+            'is_waiting_travel' => (bool) ($log['is_waiting_travel'] ?? false),
+            'negation_hit' => (bool) ($log['negation_hit'] ?? false),
             'created_at' => now(),
             'updated_at' => now(),
         ];

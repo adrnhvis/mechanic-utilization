@@ -34,6 +34,11 @@ class JobBlock extends Model
         return $this->belongsTo(Mechanic::class);
     }
 
+    public function import(): BelongsTo
+    {
+        return $this->belongsTo(Import::class);
+    }
+
     public function workLogs(): HasMany
     {
         return $this->hasMany(WorkLog::class);

@@ -87,4 +87,30 @@ class MetricsServiceTest extends TestCase
         $this->assertSame(120, $m['recorded_minutes'], 'Log tanggal 30 harus ikut.');
         $this->assertSame(1, $m['block_count'], 'Blok tanggal 30 harus ikut.');
     }
+
+    public function test_import_non_aktif_tidak_ikut_dihitung(): void
+    {
+        $aktif = Import::query()->create([
+            'user_id' => User::factory()->create()->id, 'original_filename' => 'a.xlsx', 'stored_path' => 'a.xlsx',
+            'file_hash' => str_repeat('a', 64), 'period_year' => 2026, 'period_month' => 11,
+            'status' => ImportStatus::Completed, 'is_active' => true,
+        ]);
+        $lama = Import::query()->create([
+            'user_id' => User::factory()->create()->id, 'original_filename' => 'o.xlsx', 'stored_path' => 'o.xlsx',
+            'file_hash' => str_repeat('o', 64), 'period_year' => 2026, 'period_month' => 11,
+            'status' => ImportStatus::Completed, 'is_active' => false,
+        ]);
+        foreach ([$aktif, $lama] as $imp) {
+            WorkLog::query()->create([
+                'import_id' => $imp->id, 'sheet_name' => '02', 'excel_row' => 6, 'row_seq' => 0,
+                'work_date' => '2026-11-02', 'period_year' => 2026, 'period_month' => 11, 'iso_year' => 2026, 'iso_week' => 45,
+                'shift' => 'morning', 'mo_number' => 'MOX', 'duration_minutes' => 100, 'is_duration_valid' => true,
+            ]);
+        }
+
+        app(SettingsRepository::class)->current()->update(['day_basis' => 'calendar']);
+        $m = app(MetricsService::class)->forPeriod(2026, 11);
+
+        $this->assertSame(100, $m['recorded_minutes'], 'Hanya log import aktif yang dihitung.');
+    }
 }

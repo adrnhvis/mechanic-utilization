@@ -36,6 +36,16 @@ class Dashboard extends BaseDashboard
 
     protected static ?int $navigationSort = 1;
 
+    public function mount(): void
+    {
+        // Sumber tunggal untuk default: dropdown dan widget membaca nilai yang sama.
+        $default = $this->periodeDefault();
+        $this->filters = array_merge([
+            'year' => $default['year'],
+            'month' => $default['month'],
+        ], $this->filters ?? []);
+    }
+
     public function filtersForm(Schema $schema): Schema
     {
         return $schema->components([
@@ -50,7 +60,7 @@ class Dashboard extends BaseDashboard
                     1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
                     7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
                 ]))
-                ->default(fn (): ?int => $this->periodeDefault()['month'])
+                ->default(fn (): int => (int) $this->periodeDefault()['month'])
                 ->live(),
         ])->columns(2);
     }
