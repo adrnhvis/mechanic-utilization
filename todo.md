@@ -85,10 +85,10 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 
 ## FEAT-07 Asumsi Kontrak + Audit — Hari 4 · 3,5 jam · dependensi: FEAT-01, FEAT-04
 
-- [ ] Page `ContractSettings` (2 section + pratinjau turunan)
-- [ ] `SettingsUpdater` + dispatch `ReevaluateShiftLimitJob` / `RebuildDailyWorkloadsJob`
-- [ ] Activity log Setting (`logOnlyDirty`) + `SettingsAuditTable`
-- [ ] Test AC-07-1..5
+- [x] Page `ContractSettings` (2 section + pratinjau turunan + riwayat)
+- [x] `SettingsUpdater` + dispatch `ReevaluateShiftLimitJob` / `RebuildDailyWorkloadsJob`
+- [x] Activity log Setting (`logOnlyDirty`) + riwayat perubahan di halaman (SettingsAuditTable digabung di view)
+- [x] Test AC-07-1..5
 
 ## FEAT-06 Anomali Data — Hari 4 · 2,5 jam · dependensi: FEAT-04
 

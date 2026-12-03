@@ -5,9 +5,13 @@ namespace App\Models;
 use App\Enums\DayBasis;
 use App\Services\Metrics\MetricsCache;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Setting extends Model
 {
+    use LogsActivity;
+
     protected $fillable = [
         'weekly_fee_rupiah',
         'mechanics_per_shift',
@@ -33,6 +37,16 @@ class Setting extends Model
             'day_basis' => DayBasis::class,
             'metrics_version' => 'integer',
         ];
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logFillable()
+            ->logExcept(['metrics_version', 'updated_at'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('settings');
     }
 
     protected static function booted(): void
