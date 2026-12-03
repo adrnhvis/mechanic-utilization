@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\JobBlocks\Tables;
 
+use App\Enums\StatusHit;
 use App\Enums\VstSource;
 use App\Models\JobBlock;
 use App\Services\Blocks\VstEditor;
@@ -68,7 +69,7 @@ class JobBlocksTable
                 TextColumn::make('block_status')
                     ->label('Status Blok')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                    ->formatStateUsing(fn (mixed $state): string => match ($state instanceof StatusHit ? $state->value : $state) {
                         'done' => 'Done',
                         'pending' => 'Pending',
                         default => '—',
