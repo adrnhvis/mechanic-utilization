@@ -5,11 +5,14 @@ namespace App\Filament\Pages;
 use App\Filament\Widgets\BillingSummaryTable;
 use App\Filament\Widgets\DataCoverageBanner;
 use App\Filament\Widgets\DataQualityPanel;
+use App\Filament\Widgets\EmptyDashboardCard;
 use App\Filament\Widgets\JobEfficiencySummary;
 use App\Filament\Widgets\KpiOverview;
+use App\Filament\Widgets\LatestCapacityCard;
 use App\Filament\Widgets\MechanicPerformanceTable;
 use App\Filament\Widgets\ShiftAnalysisTable;
 use App\Filament\Widgets\WorkOrderStatusChart;
+use App\Models\DailyWorkload;
 use Filament\Forms\Components\Select;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
@@ -26,6 +29,11 @@ class Dashboard extends BaseDashboard
 
     public function getWidgets(): array
     {
+        // Empty state global (AC-08-7): periode tanpa data -> hanya kartu kosong, widget lain disembunyikan.
+        if (! $this->periodeAdaData()) {
+            return [EmptyDashboardCard::class];
+        }
+
         return [
             DataCoverageBanner::class,
             KpiOverview::class,
@@ -35,6 +43,7 @@ class Dashboard extends BaseDashboard
             ShiftAnalysisTable::class,
             MechanicPerformanceTable::class,
             DataQualityPanel::class,
+            LatestCapacityCard::class,
         ];
     }
 
@@ -59,6 +68,19 @@ class Dashboard extends BaseDashboard
                 ->default(fn (): int => (int) $this->periodeDefault()['month'])
                 ->live(),
         ])->columns(2);
+    }
+
+    private function periodeAdaData(): bool
+    {
+        $year = (int) ($this->filters['year'] ?? now()->year);
+        $month = isset($this->filters['month']) && $this->filters['month'] !== '' ? (int) $this->filters['month'] : null;
+
+        $q = DailyWorkload::query()->where('period_year', $year)->where('has_data', true);
+        if ($month !== null) {
+            $q->where('period_month', $month);
+        }
+
+        return $q->exists();
     }
 
     /** @return array<int, int> */
