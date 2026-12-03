@@ -23,6 +23,10 @@ class ValueParserTest extends TestCase
             'TP-10 teks 25:00 tidak valid' => ['25:00', null],
             'TP-11 teks abc tidak valid' => ['abc', null],
             'TP-12 pecahan 0.999999 dibulatkan 24:00' => [0.999999, 1440],
+            'TP-01 teks pecahan 0.29166666 (sel Excel sebagai string)' => ['0.29166666', 420],
+            'teks pecahan 0.3125 = 07:30' => ['0.3125', 450],
+            'finish overnight teks 1.0840277778 = 02:01' => ['1.0840277778', 121],
+            'finish overnight float 1.0840277778 = 02:01' => [1.0840277778, 121],
             'kosong' => [null, null],
             'string kosong' => ['', null],
         ];

@@ -35,4 +35,9 @@ class Import extends Model
     {
         return $this->hasMany(WorkLog::class);
     }
+
+    public function anomalies(): HasMany
+    {
+        return $this->hasMany(Anomaly::class);
+    }
 }
