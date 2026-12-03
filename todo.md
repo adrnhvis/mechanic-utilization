@@ -30,58 +30,58 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 
 ## FEAT-01 Setup + Auth + Settings — Hari 1 · 5 jam · dependensi: —
 
-- [ ] `composer require filament/filament:"^5.0"`; buat panel `admin`; verifikasi kompatibilitas Laravel 13 (RSK-01)
-- [ ] Pasang Pest + plugin Laravel/Livewire; `phpunit.xml` (`:memory:`, `AI_RUNNER=fake`, `QUEUE_CONNECTION=sync`)
-- [ ] Pasang PhpSpreadsheet, spatie/laravel-activitylog (publish + migrate)
-- [ ] `.env` SQLite + session/queue/cache database; PRAGMA WAL/busy_timeout di `AppServiceProvider`
-- [ ] Migration + model `settings`; `SettingsRepository`, `MetricsCache`; enum `DayBasis`
-- [ ] `User implements FilamentUser`; panel tanpa registrasi; `->profile()`; redirect `/`
-- [ ] Rate limit 5/menit (verifikasi API Filament 5)
-- [ ] Command `soh:create-user`, `soh:reset-password`, `app:backup`
-- [ ] Seeder `SohUserSeeder`, `SettingsSeeder`
-- [ ] Test AC-01-1..7
+- [x] `composer require filament/filament:"^5.0"`; buat panel `admin`; verifikasi kompatibilitas Laravel 13 (RSK-01)
+- [x] Pasang Pest + plugin Laravel/Livewire; `phpunit.xml` (`:memory:`, `AI_RUNNER=fake`, `QUEUE_CONNECTION=sync`)
+- [ ] Pasang PhpSpreadsheet, spatie/laravel-activitylog (publish + migrate) — activitylog BELUM terpasang, dikoreksi
+- [x] `.env` SQLite + session/queue/cache database; PRAGMA WAL/busy_timeout di `AppServiceProvider`
+- [x] Migration + model `settings`; `SettingsRepository`, `MetricsCache`; enum `DayBasis`
+- [x] `User implements FilamentUser`; panel tanpa registrasi; `->profile()`; redirect `/`
+- [x] Rate limit 5/menit (verifikasi API Filament 5)
+- [x] Command `soh:create-user`, `soh:reset-password`, `app:backup`
+- [x] Seeder `SohUserSeeder`, `SettingsSeeder`
+- [x] Test AC-01-1..7
 
 ## FEAT-02 Generator Data Sintetis — Hari 1 · 4 jam · dependensi: FEAT-01
 
-- [ ] `DailyReportGenerator` + enum `DayPattern`, pola Ringan/Normal/Puncak
-- [ ] Sheet `Mekanik` (6 mekanik), header baris 5/7
-- [ ] Kasus kotor 1–11 (wajib), 12–17 (boleh dipotong)
-- [ ] Command `app:generate-daily-report`
-- [ ] Golden fixture `tests/Fixtures/golden-2026-11.xlsx` + `expected.json` (hitung tangan sheet 01–03)
-- [ ] Test AC-02-1..3
+- [x] `DailyReportGenerator` + enum `DayPattern`, pola Ringan/Normal/Puncak
+- [x] Sheet `Mekanik` (6 mekanik), header baris 5/7
+- [x] Kasus kotor 1–11 (wajib), 12–17 (boleh dipotong)
+- [x] Command `app:generate-daily-report`
+- [x] Golden fixture `tests/Fixtures/golden-2026-11.xlsx` + `expected.json` (hitung tangan sheet 01–03)
+- [x] Test AC-02-1..3
 
 ## FEAT-03 Import + Parser — Hari 2–3 · 10 jam · dependensi: FEAT-01, FEAT-02
 
-- [ ] Migration + model `mechanics`, `imports`, `work_logs`; enum `ImportStatus`, `Shift`, `StatusHit`, `PendingReason`
-- [ ] `WorkbookReader` + `SheetReadFilter` (sheet 01–31 + Mekanik)
-- [ ] `MechanicDictionary`, `MechanicResolver` (kode/nama)
-- [ ] `HeaderLocator` (baris 4–8, alias, header dua baris)
-- [ ] `RowResolver` (carry-forward 2 level, `carried_fields`, baris kosong, 50 baris stop)
-- [ ] `ValueParser` (TP-01..12, angka Indonesia, shift, MO numerik)
-- [ ] `DurationCalculator` (overnight, 00:00/24:00)
-- [ ] `KeywordClassifier` (21 kasus + negasi + waiting/travel)
-- [ ] `ImportPipeline`, `ImportPersister` (transaksi, bulk 500), `ProcessImportJob` (`WithoutOverlapping`, tries 2)
-- [ ] `ImportResource` list/create/view + polling
-- [ ] Test AC-03-1..8; ukur NFR-01 (AC-03-9)
+- [x] Migration + model `mechanics`, `imports`, `work_logs`; enum `ImportStatus`, `Shift`, `StatusHit`, `PendingReason`
+- [x] `WorkbookReader` + `SheetReadFilter` (sheet 01–31 + Mekanik)
+- [x] `MechanicDictionary`, `MechanicResolver` (kode/nama)
+- [x] `HeaderLocator` (baris 4–8, alias, header dua baris)
+- [x] `RowResolver` (carry-forward 2 level, `carried_fields`, baris kosong, 50 baris stop)
+- [x] `ValueParser` (TP-01..12, angka Indonesia, shift, MO numerik)
+- [x] `DurationCalculator` (overnight, 00:00/24:00)
+- [x] `KeywordClassifier` (21 kasus + negasi + waiting/travel)
+- [x] `ImportPipeline`, `ImportPersister` (transaksi, bulk 500), `ProcessImportJob` (`WithoutOverlapping`, tries 2)
+- [x] `ImportResource` list/create/view + polling
+- [x] Test AC-03-1..8; ukur NFR-01 (AC-03-9)
 
 ## FEAT-04 Block + Status + Anomali + daily_workloads — Hari 3 · 9 jam · dependensi: FEAT-03
 
-- [ ] Migration `job_blocks`, `work_orders`, `anomalies`, `daily_workloads`, `add_job_block_id_to_work_logs`
-- [ ] Model + enum `WorkOrderStatus`, `AnomalyCode`, `Severity`, `VstSource`
-- [ ] `JobBlockBuilder` (code, display, SUM VST, seq) + pemulihan VST manual + log `vst_manual_dropped`
-- [ ] `WorkOrderStatusResolver` (`resolve`, `asOf`) + `WorkOrderAggregator`
-- [ ] `AnomalyDetector` (7 kode)
-- [ ] `CoveredDays`, `DailyWorkloadBuilder` (`rebuildAll`)
-- [ ] `ReevaluateShiftLimitJob`
-- [ ] Test AC-04-1..10
+- [x] Migration `job_blocks`, `work_orders`, `anomalies`, `daily_workloads`, `add_job_block_id_to_work_logs`
+- [x] Model + enum `WorkOrderStatus`, `AnomalyCode`, `Severity`, `VstSource`
+- [x] `JobBlockBuilder` (code, display, SUM VST, seq) + pemulihan VST manual + log `vst_manual_dropped`
+- [x] `WorkOrderStatusResolver` (`resolve`, `asOf`) + `WorkOrderAggregator`
+- [x] `AnomalyDetector` (7 kode)
+- [x] `CoveredDays`, `DailyWorkloadBuilder` (`rebuildAll`)
+- [x] `ReevaluateShiftLimitJob`
+- [x] Test AC-04-1..10
 
 ## FEAT-05 Job Summary — Hari 4 · 5 jam · dependensi: FEAT-04
 
-- [ ] `JobBlockResource` list: kolom, filter (termasuk tanggal spesifik), pencarian, sort default
-- [ ] View + `WorkLogsRelationManager` (carry-forward miring)
-- [ ] `Support/Format` (jam, persen, rupiah, `—`)
-- [ ] `VstEditor` + aksi Edit/Reset VST + activity log + `bump()` *(potong #2)*
-- [ ] Test AC-05-1..6
+- [x] `JobBlockResource` list: kolom, filter (termasuk tanggal spesifik), pencarian, sort default
+- [x] View + `WorkLogsRelationManager` (carry-forward miring, read-only)
+- [x] `Support/Format` (jam, persen, rupiah, `—`)
+- [x] `VstEditor` + aksi Edit/Reset VST + activity log + `bump()` *(potong #2)*
+- [x] Test AC-05-1..6
 
 ## FEAT-07 Asumsi Kontrak + Audit — Hari 4 · 3,5 jam · dependensi: FEAT-01, FEAT-04
 
