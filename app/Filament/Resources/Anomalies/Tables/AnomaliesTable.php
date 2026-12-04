@@ -29,13 +29,13 @@ class AnomaliesTable
                     ->badge()
                     ->formatStateUsing(fn (mixed $state): string => ($state instanceof Severity ? $state : Severity::from($state))->label())
                     ->color(fn (mixed $state): string => ($state instanceof Severity ? $state : Severity::from($state)) === Severity::Error ? 'danger' : 'warning'),
-                TextColumn::make('work_date')->label('Tanggal')->date('d M Y')->placeholder('—')->sortable(),
-                TextColumn::make('sheet_name')->label('Sheet')->placeholder('—'),
-                TextColumn::make('excel_row')->label('Baris Excel')->placeholder('—'),
-                TextColumn::make('mechanic.code')->label('Mekanik')->placeholder('—'),
+                TextColumn::make('work_date')->label('Tanggal')->date('d M Y')->placeholder('-')->sortable(),
+                TextColumn::make('sheet_name')->label('Sheet')->placeholder('-'),
+                TextColumn::make('excel_row')->label('Baris Excel')->placeholder('-'),
+                TextColumn::make('mechanic.code')->label('Mekanik')->placeholder('-'),
                 TextColumn::make('message')->label('Pesan')->wrap(),
-                TextColumn::make('jobBlock.display_job_id')->label('Blok')->placeholder('—'),
-                TextColumn::make('import.original_filename')->label('Import')->placeholder('—'),
+                TextColumn::make('jobBlock.display_job_id')->label('Blok')->placeholder('-'),
+                TextColumn::make('import.original_filename')->label('Import')->placeholder('-'),
             ])
             ->filters([
                 SelectFilter::make('code')

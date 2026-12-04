@@ -38,7 +38,7 @@ class ImportsTable
                 TextColumn::make('work_logs_created')->label('Work Log'),
                 TextColumn::make('blocks_created')->label('Blok'),
                 TextColumn::make('anomaly_count')->label('Anomali'),
-                TextColumn::make('duration_ms')->label('Durasi')->formatStateUsing(fn ($state): string => $state ? number_format($state / 1000, 1, ',', '.').' dtk' : '—'),
+                TextColumn::make('duration_ms')->label('Durasi')->formatStateUsing(fn ($state): string => $state ? number_format($state / 1000, 1, ',', '.').' dtk' : '-'),
             ])
             ->emptyStateHeading('Belum ada import. Unggah Daily Report pertama Anda.')
             ->recordActions([])

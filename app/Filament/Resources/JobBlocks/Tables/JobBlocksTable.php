@@ -72,7 +72,7 @@ class JobBlocksTable
                     ->formatStateUsing(fn (mixed $state): string => match ($state instanceof StatusHit ? $state->value : $state) {
                         'done' => 'Done',
                         'pending' => 'Pending',
-                        default => '—',
+                        default => '-',
                     }),
                 IconColumn::make('exceeds_shift_limit')
                     ->label('> Batas Shift')
