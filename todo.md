@@ -104,42 +104,42 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 - [x] `KpiOverview` (banner dan billing belum)
 - [ ] `JobEfficiencySummary` (belum), `WorkOrderStatusChart` (belum)
 - [ ] `PeriodBreakdownTable` + `PeriodBreakdownChart`
-- [ ] `ShiftAnalysisTable` + chart *(potong #4)*
-- [ ] `MechanicPerformanceTable` *(potong #4: kolom detail)*
-- [ ] `RecordedIdleChart`
-- [ ] `DataQualityPanel`
-- [ ] `LatestCapacityCard` (empty state dulu; isi setelah FEAT-09)
+- [x] `ShiftAnalysisTable` + chart *(potong #4)*
+- [x] `MechanicPerformanceTable` *(potong #4: kolom detail)*
+- [x] `RecordedIdleChart`
+- [x] `DataQualityPanel`
+- [x] `LatestCapacityCard` (empty state dulu; isi setelah FEAT-09)
 - [ ] Test AC-08-1..9
 
 ## FEAT-09 K-Means Clustering — Hari 6 · 9 jam · dependensi: FEAT-04, FEAT-07
 
-- [ ] `ai/kmeans_cluster.py` (validasi, scaler, loop k, tie-break, weak, outlier, korelasi, kontrak JSON 1.0)
-- [ ] `ai/requirements.txt` versi dikunci (verifikasi dokumentasi scikit-learn)
-- [ ] `ai/tests/fixtures/blobs.json` + pytest (9 test)
-- [ ] Migration + model `clustering_runs`, `clustering_k_scores`, `clustering_centroids`, `clustering_results`; enum `RunStatus`, `AnalysisUnit`, `ClusterLabel`, `AiErrorCode`, `WorkloadFeature`
-- [ ] `config/ai.php` + binding runner
-- [ ] `DatasetBuilder` (harian; mingguan *boleh dipotong*)
-- [ ] `KMeansRunner`, `PythonKMeansRunner`, `FakeKMeansRunner`, `ClusteringOutput::fromArray`
-- [ ] `ClusterLabeler`, `CapacityCalculator` (R-21..R-25)
-- [ ] `RunClusteringJob` + `ClusteringRunPersister`
-- [ ] Command `ai:check`
-- [ ] Page `KMeansClustering` (form, helper n, status poll)
-- [ ] Test AC-09-1..9 (Fake + group python)
+- [x] `ai/kmeans_cluster.py` (validasi, scaler, loop k, tie-break, weak, outlier, korelasi, kontrak JSON 1.0)
+- [x] `ai/requirements.txt` versi dikunci (verifikasi dokumentasi scikit-learn)
+- [x] `ai/tests/fixtures/blobs.json` + pytest (9 test)
+- [x] Migration + model `clustering_runs`, `clustering_k_scores`, `clustering_centroids`, `clustering_results`; enum `RunStatus`, `AnalysisUnit`, `ClusterLabel`, `AiErrorCode`, `WorkloadFeature`
+- [x] `config/ai.php` + binding runner
+- [x] `DatasetBuilder` (harian; mingguan *boleh dipotong*)
+- [x] `KMeansRunner`, `PythonKMeansRunner`, `FakeKMeansRunner`, `ClusteringOutput::fromArray`
+- [x] `ClusterLabeler`, `CapacityCalculator` (R-21..R-25)
+- [x] `RunClusteringJob` + `ClusteringRunPersister`
+- [x] Command `ai:check`
+- [x] Page `KMeansClustering` (form, helper n, status poll)
+- [x] Test AC-09-1..9 (Fake + group python)
 
 ## FEAT-10 Hasil Analisis — Hari 6 · 7 jam · dependensi: FEAT-09
 
-- [ ] `ClusteringRunResource` list (riwayat) *(potong #3: tanpa jalankan ulang)*
-- [ ] View: banner, ringkasan, `SilhouetteByKChart`
-- [ ] `ClusterScatterChart` (pilih X/Y)
-- [ ] Profil cluster + kartu rekomendasi langkah hitung
-- [ ] `ResultsRelationManager`
-- [ ] `NearestCentroidMatcher` + `SuggestCapacityAction` *(potong #1)*
-- [ ] Test AC-10-1..7
+- [x] `ClusteringRunResource` list (riwayat) *(potong #3: tanpa jalankan ulang)*
+- [x] View: banner, ringkasan, `SilhouetteByKChart`
+- [x] `ClusterScatterChart` (pilih X/Y)
+- [x] Profil cluster + kartu rekomendasi langkah hitung
+- [x] `ResultsRelationManager`
+- [x] `NearestCentroidMatcher` + `SuggestCapacityAction` *(potong #1)*
+- [x] Test AC-10-1..7
 
 ## Hari 7 — Penutupan
 
 - [ ] Hapus `[-]` yang masih bisa diselamatkan dengan sisa penyangga
-- [ ] `php artisan test`, `pytest`, `pint` hijau
+- [x] `php artisan test`, `pytest`, `pint` hijau
 - [ ] Demo end-to-end: generate 3 bulan → import → dashboard → K-Means → hasil
 - [ ] Ukur NFR-01, NFR-03, NFR-04; catat hasil
 - [ ] Tangkapan layar setiap halaman untuk laporan
@@ -150,5 +150,6 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 
 | Tanggal | FEAT | Catatan |
 |---|---|---|
+| 2026-12-04 | FEAT-01 | AC-01-4 sebelumnya belum terbukti (sesi idle 121 menit masih 200). Ditambahkan `EnforceIdleTimeout` di panel auth; `SessionTimeoutTest` 3/3. Branch `fix/feat-01-idle-timeout`. |
 | | | |
 | 2026-12-02 | FEAT-01 | **Penyimpangan test runner:** Pest tidak bisa dipasang. Pest v5 butuh PHP ^8.4; pest-plugin-laravel v4 hanya mendukung Laravel 11/12 dan tidak ada versi yang mendukung Laravel 13 di PHP 8.3. Keputusan: tetap PHP 8.3, test memakai PHPUnit bawaan Laravel (`Tests\TestCase`, `RefreshDatabase`). Gaya `it()`/`expect()` Pest tidak dipakai. Semua AC tetap diuji dengan nama test yang sama. |
