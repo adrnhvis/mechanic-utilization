@@ -87,6 +87,8 @@ Warna utilisasi: < 60% merah, 60–85% kuning, > 85% hijau. Ambang ini tetap unt
 | Overall Efficiency | R-10 | 87,5% |
 | VST dari Default | R-11 | 28,6% + link Job Summary filter Sumber VST = Default |
 | MO aktif | R-12 | 210 |
+
+> Keputusan: MO aktif = distinct `mo_number` dari blok (job_blocks) pada periode, sesuai R-12. `work_orders` yang tidak punya blok periode tidak dihitung. Implementasi sudah mengikuti ini.
 | MO Done / Pending (per {tgl akhir}) | R-13 | 150 / 60 |
 | Rata-rata MO selesai per hari | Done ÷ D | 150 ÷ 30 = 5,00 |
 | Rata-rata jam per MO | R-15 | 3,43 jam |

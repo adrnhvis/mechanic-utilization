@@ -49,6 +49,7 @@ final class WorkLogEnricher
                 'status_hit' => $classified['status_hit']?->value,
                 'pending_reason_hit' => $classified['pending_reason_hit']?->value,
                 'is_waiting_travel' => $classified['is_waiting_travel'],
+                'negation_hit' => $classified['negation_hit'],
                 'row_key' => $log['sheet_name'].'-'.$log['excel_row'],
             ];
         });

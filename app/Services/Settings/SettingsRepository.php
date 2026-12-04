@@ -11,9 +11,16 @@ final class SettingsRepository
 
     public function current(): Setting
     {
-        return Cache::rememberForever(self::CACHE_KEY, function (): Setting {
-            return Setting::query()->firstOrCreate(['id' => 1], $this->defaults());
+        // Cache menyimpan atribut mentah (array), bukan objek model: objek hasil serialisasi
+        // gagal di-unserialize saat class berubah (__PHP_Incomplete_Class).
+        $attributes = Cache::rememberForever(self::CACHE_KEY, function (): array {
+            return Setting::query()->firstOrCreate(['id' => 1], $this->defaults())->getAttributes();
         });
+
+        $setting = (new Setting)->setRawAttributes($attributes, true);
+        $setting->exists = true;
+
+        return $setting;
     }
 
     public function forget(): void

@@ -11,13 +11,15 @@ final class Format
     public const DASH = '—';
 
     /** Menit ke jam dengan 2 desimal, koma sebagai pemisah desimal. */
-    public static function hours(?int $minutes): string
+    public static function hours(?int $minutes, ?string $satuan = null): string
     {
         if ($minutes === null) {
             return self::DASH;
         }
 
-        return number_format($minutes / 60, 2, ',', '.');
+        $angka = number_format($minutes / 60, 2, ',', '.');
+
+        return $satuan === null ? $angka : $angka.' '.$satuan;
     }
 
     /** Basis point (10000 = 100%) ke persen dengan 1 desimal. */
