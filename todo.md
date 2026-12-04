@@ -31,9 +31,9 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 ## FEAT-01 Setup + Auth + Settings — Hari 1 · 5 jam · dependensi: —
 
 - [x] `composer require filament/filament:"^5.0"`; buat panel `admin`; verifikasi kompatibilitas Laravel 13 (RSK-01)
-- [x] Pasang Pest + plugin Laravel/Livewire; `phpunit.xml` (`:memory:`, `AI_RUNNER=fake`, `QUEUE_CONNECTION=sync`)
-- [ ] Pasang PhpSpreadsheet, spatie/laravel-activitylog (publish + migrate) — activitylog BELUM terpasang, dikoreksi
-- [x] `.env` SQLite + session/queue/cache database; PRAGMA WAL/busy_timeout di `AppServiceProvider`
+- [-] Pasang Pest + plugin Laravel/Livewire (dipotong: tidak kompatibel, lihat Catatan 2026-12-02; memakai PHPUnit). `phpunit.xml` (`:memory:`, `AI_RUNNER=fake`, `QUEUE_CONNECTION=sync`) tetap dipakai
+- [x] Pasang PhpSpreadsheet, spatie/laravel-activitylog (publish + migrate)
+- [-] `.env` SQLite + session/queue/cache database sudah. PRAGMA WAL/busy_timeout di `AppServiceProvider` **belum** (lihat Catatan 2026-12-05)
 - [x] Migration + model `settings`; `SettingsRepository`, `MetricsCache`; enum `DayBasis`
 - [x] `User implements FilamentUser`; panel tanpa registrasi; `->profile()`; redirect `/`
 - [x] Rate limit 5/menit (verifikasi API Filament 5)
@@ -103,7 +103,7 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 - [x] Page `Dashboard` + filter Tahun/Bulan (empty state global belum)
 - [x] `KpiOverview` (banner dan billing belum)
 - [x] `JobEfficiencySummary`, `WorkOrderStatusChart`
-- [ ] `PeriodBreakdownChart` (belum). `PeriodBreakdownTable` sudah ada.
+- [x] `PeriodBreakdownTable` + `PeriodBreakdownChart`
 - [x] `ShiftAnalysisTable` + chart *(potong #4)*
 - [x] `MechanicPerformanceTable` *(potong #4: kolom detail)*
 - [x] `RecordedIdleChart`
@@ -140,8 +140,8 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 
 - [ ] Hapus `[-]` yang masih bisa diselamatkan dengan sisa penyangga
 - [x] `php artisan test`, `pytest`, `pint` hijau
-- [ ] Demo end-to-end: generate 3 bulan → import → dashboard → K-Means → hasil
-- [ ] Ukur NFR-01, NFR-03, NFR-04; catat hasil
+- [x] Demo end-to-end: generate 3 bulan → import → dashboard → K-Means → hasil (`docs/verifikasi-demo.md`)
+- [x] Ukur NFR-01, NFR-03, NFR-04; catat hasil (`docs/verifikasi-demo.md`; NFR-01 pada 3.000 baris dan NFR-03 untuk 1 tahun belum terukur penuh)
 - [ ] Tangkapan layar setiap halaman untuk laporan
 - [ ] Laporan PJBL: pembagian peran AI (PRD §1.2), keterbatasan (§9.8, §9.9), Open Questions
 - [ ] Perbarui PRD bila ada penyimpangan
@@ -150,6 +150,8 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 
 | Tanggal | FEAT | Catatan |
 |---|---|---|
+| 2026-12-05 | FEAT-01 | **WAL tidak aktif.** PRD §12.1 (i) menyebut SQLite WAL + busy_timeout 5000, tetapi `AppServiceProvider::boot()` kosong dan `config/database.php` bernilai `null`. Runtime: `journal_mode=delete`, `busy_timeout=60000` (default koneksi). Belum diubah karena menyentuh perilaku DB; cukup untuk 1 pengguna dan 1 worker. Tercatat di README bagian Keterbatasan. |
+| 2026-12-05 | Semua | **Koreksi status dokumen.** activitylog ternyata sudah terpasang (4.12.3, 3 migrasi, `LogsActivity` di `Setting`, diuji di `ContractSettingsTest` dan `VstEditorTest`); Pest tidak ada di `composer.json`; `PeriodBreakdownChart` sudah ada. Checklist disesuaikan. Di PRD §9.3, ID rumus `RSK-01..10` bentrok dengan ID risiko §11.3 dan dikembalikan ke `R-01..10` sesuai kode. |
 | 2026-12-04 | FEAT-01 | AC-01-4 sebelumnya belum terbukti (sesi idle 121 menit masih 200). Ditambahkan `EnforceIdleTimeout` di panel auth; `SessionTimeoutTest` 3/3. Branch `fix/feat-01-idle-timeout`. |
 | | | |
 | 2026-12-02 | FEAT-01 | **Penyimpangan test runner:** Pest tidak bisa dipasang. Pest v5 butuh PHP ^8.4; pest-plugin-laravel v4 hanya mendukung Laravel 11/12 dan tidak ada versi yang mendukung Laravel 13 di PHP 8.3. Keputusan: tetap PHP 8.3, test memakai PHPUnit bawaan Laravel (`Tests\TestCase`, `RefreshDatabase`). Gaya `it()`/`expect()` Pest tidak dipakai. Semua AC tetap diuji dengan nama test yang sama. |
