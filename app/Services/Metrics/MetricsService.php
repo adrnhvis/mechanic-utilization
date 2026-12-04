@@ -260,12 +260,10 @@ final class MetricsService
             ? CarbonImmutable::create($year, $month, 1)->endOfMonth()
             : CarbonImmutable::create($year, $month, $sampai);
 
-        $p = $this->periods->resolve($year, $month);
-        $hariCovered = DailyWorkload::query()
-            ->whereDate('work_date', '>=', $awal->toDateString())
-            ->whereDate('work_date', '<=', $akhirTgl->toDateString())
-            ->where('has_data', true)
-            ->count();
+        // Covered = tanggal 1 sampai hari terakhir yang punya data (sama dengan PeriodResolver), hari kosong di tengah ikut.
+        $hariTerakhirData = $this->periods->coveredDaysInMonth($year, $month);
+        $akhirCovered = min($akhirTgl->day, $hariTerakhirData);
+        $hariCovered = max(0, $akhirCovered - $awal->day + 1);
         if ($hariCovered === 0) {
             return null;
         }
