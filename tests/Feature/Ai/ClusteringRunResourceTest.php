@@ -105,4 +105,30 @@ class ClusteringRunResourceTest extends TestCase
 
         $this->get('/admin/clustering-runs')->assertOk();
     }
+
+    public function test_ac_10_2_kartu_puncak_menampilkan_langkah_hitung_dengan_angka_aktual(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $run = $this->runSelesai();
+
+        $puncak = $run->centroids()->get()->first(fn ($c) => $c->label->value === 'puncak');
+        $puncak->update([
+            'mean_vst_demand_minutes' => 9000,
+            'mean_backlog_vst_minutes' => 720,
+            'need_minutes' => 9720,
+            'mechanics_per_day_needed' => 9,
+            'mechanics_per_shift_needed' => 3,
+            'gap_vs_contract' => 1,
+        ]);
+
+        // Kebutuhan 9.720 menit = 162,00 jam. Kapasitas 480 × 3 × 80% = 1.152 menit = 19,20 jam.
+        // ceil(162,00 ÷ 19,20) = ceil(8,44) = 9 mekanik/hari. ceil(9 ÷ 3) = 3 mekanik/shift. Kontrak 2 → kurang 1.
+        Livewire::test(ViewClusteringRun::class, ['record' => $run->id])
+            ->assertSee('Kebutuhan jam')
+            ->assertSee('162,00 jam')
+            ->assertSee('19,20 jam')
+            ->assertSee('Mekanik per hari = ceil(162,00 ÷ 19,20) = 9')
+            ->assertSee('Mekanik per shift = ceil(9 ÷ 3) = 3')
+            ->assertSee('Kurang 1 mekanik/shift');
+    }
 }
