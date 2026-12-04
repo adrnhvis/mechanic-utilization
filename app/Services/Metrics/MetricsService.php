@@ -13,6 +13,7 @@ use App\Services\Settings\SettingsRepository;
 use App\Services\Status\WorkOrderStatusResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Menyusun angka dashboard untuk satu periode (FEAT-08 bagian d dan e).
@@ -27,9 +28,21 @@ final class MetricsService
     ) {}
 
     /**
+     * Cache 1 jam dengan key berversi (FEAT-08, AP-6). Versi naik saat import, edit VST, atau settings berubah.
+     *
      * @return array<string, mixed>
      */
     public function forPeriod(int $year, ?int $month): array
+    {
+        $scope = 'dashboard:'.$year.':'.($month ?? 'all');
+
+        return Cache::remember(MetricsCache::key($scope), 3600, fn (): array => $this->hitungPeriode($year, $month));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function hitungPeriode(int $year, ?int $month): array
     {
         $setting = app(SettingsRepository::class)->current();
         $period = $this->periods->resolve($year, $month);
