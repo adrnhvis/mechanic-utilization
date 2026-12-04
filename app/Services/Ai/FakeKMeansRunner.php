@@ -38,17 +38,31 @@ final class FakeKMeansRunner implements KMeansRunner
         }
 
         $centroid = [];
+        $jumlahFitur = count($fitur);
+        $mean = [];
+        $scale = [];
+        for ($f = 0; $f < $jumlahFitur; $f++) {
+            $semua = array_map(fn (array $t): float => (float) $t['values'][$f], $titik);
+            $rerata = array_sum($semua) / $n;
+            $varian = array_sum(array_map(fn (float $v): float => ($v - $rerata) ** 2, $semua)) / $n;
+            $mean[] = round($rerata, 4);
+            $scale[] = $varian > 0 ? round(sqrt($varian), 4) : 1.0;
+        }
+
         for ($c = 0; $c < 3; $c++) {
             $anggota = array_keys(array_filter($grup, fn (int $g): bool => $g === $c));
             $rata = [];
-            foreach (range(0, count($fitur) - 1) as $f) {
+            $terskala = [];
+            foreach (range(0, $jumlahFitur - 1) as $f) {
                 $nilai = array_map(fn (int $i): float => (float) $titik[$i]['values'][$f], $anggota);
-                $rata[] = $nilai === [] ? 0.0 : round(array_sum($nilai) / count($nilai), 4);
+                $rerataKelompok = $nilai === [] ? 0.0 : round(array_sum($nilai) / count($nilai), 4);
+                $rata[] = $rerataKelompok;
+                $terskala[] = round(($rerataKelompok - $mean[$f]) / $scale[$f], 4);
             }
             $centroid[] = [
                 'cluster_index' => $c,
                 'member_count' => count($anggota),
-                'scaled' => array_fill(0, count($fitur), 0.0),
+                'scaled' => $terskala,
                 'raw' => $rata,
             ];
         }
@@ -72,7 +86,7 @@ final class FakeKMeansRunner implements KMeansRunner
             'n_points' => $n,
             'used_features' => $fitur,
             'dropped_features' => [],
-            'scaler' => ['mean' => array_fill(0, count($fitur), 0.0), 'scale' => array_fill(0, count($fitur), 1.0)],
+            'scaler' => ['mean' => $mean, 'scale' => $scale],
             'k_scores' => [['k' => 3, 'silhouette' => 0.5, 'inertia' => 0.0]],
             'selected_k' => 3,
             'selection_reason' => 'max_silhouette',
