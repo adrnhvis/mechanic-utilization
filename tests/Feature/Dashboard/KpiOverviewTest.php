@@ -39,4 +39,17 @@ class KpiOverviewTest extends TestCase
             ->assertSee('70,0%')
             ->assertSee('1.440,00 jam');
     }
+
+    public function test_setiap_kartu_kpi_punya_tooltip_rumus(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(KpiOverview::class, ['pageFilters' => ['year' => 2026, 'month' => 11]])
+            ->assertSeeHtml('title="Recorded ÷ Billed"')
+            ->assertSeeHtml('title="Σ VST efektif ÷ Σ jam aktual blok"')
+            ->assertSeeHtml('title="Σ durasi work log valid"')
+            ->assertSeeHtml('title="Recorded × Fee ÷ jam kontrak per minggu"')
+            ->assertSeeHtml('title="MO Done (as-of akhir periode) ÷ MO aktif"')
+            ->assertSeeHtml('title="Billed − Recorded"');
+    }
 }

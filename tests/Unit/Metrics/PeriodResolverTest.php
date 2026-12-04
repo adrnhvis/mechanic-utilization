@@ -73,4 +73,18 @@ class PeriodResolverTest extends TestCase
         $this->assertSame(59, $p['days'], 'Jan 31 + Feb 28 = 59 (bulan tanpa import tidak dihitung).');
         $this->assertTrue($p['is_full_year']);
     }
+
+    /** AC-08-4: Full Year 2026 dengan data Jan–Nov, D = 334 (Jan–Okt 304 + Nov 30). */
+    public function test_ac_08_4_full_year_jan_sampai_nov_menghasilkan_334_hari(): void
+    {
+        $jumlahHari = [1 => 31, 2 => 28, 3 => 31, 4 => 30, 5 => 31, 6 => 30, 7 => 31, 8 => 31, 9 => 30, 10 => 31, 11 => 30];
+        foreach ($jumlahHari as $bulan => $hari) {
+            $this->importAktif($bulan);
+            $this->hariData($bulan, $hari);
+        }
+
+        $p = (new PeriodResolver)->resolve(2026, null);
+
+        $this->assertSame(334, $p['days']);
+    }
 }

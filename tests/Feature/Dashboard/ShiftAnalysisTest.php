@@ -32,13 +32,21 @@ class ShiftAnalysisTest extends TestCase
         }
         app(SettingsRepository::class)->current()->update(['day_basis' => 'calendar']);
 
-        $ps = app(MetricsService::class)->forPeriod(2026, 11)['per_shift'];
+        $ps = app(MetricsService::class)->forPeriod(2026, 11);
+        $shift = $ps['per_shift'];
 
         // Billed per shift = 30 × 2 × 480 = 28.800. Morning: 360 ÷ 28.800 = 1,25% = 125 bp.
-        $this->assertSame(28800, $ps['morning']['billed']);
-        $this->assertSame(360, $ps['morning']['recorded']);
-        $this->assertSame(125, $ps['morning']['utilization_bp']);
-        $this->assertSame(336, $ps['evening']['recorded']);
-        $this->assertSame(0, $ps['overnight']['recorded']);
+        $this->assertSame(28800, $shift['morning']['billed']);
+        $this->assertSame(360, $shift['morning']['recorded']);
+        $this->assertSame(125, $shift['morning']['utilization_bp']);
+        $this->assertSame(336, $shift['evening']['recorded']);
+        $this->assertSame(0, $shift['overnight']['recorded']);
+
+        // AC-08-9: Σ Recorded per shift sama dengan Recorded total periode.
+        $this->assertSame(
+            $ps['recorded_minutes'],
+            array_sum(array_column($shift, 'recorded')),
+            'Σ Recorded per shift harus sama dengan Recorded total.',
+        );
     }
 }

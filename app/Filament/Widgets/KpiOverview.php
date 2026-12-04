@@ -30,19 +30,25 @@ class KpiOverview extends StatsOverviewWidget
         return [
             Stat::make('Overall Utilization', $utilisasi)
                 ->description('dari '.Format::hours($m['billed_minutes']).' jam ditagihkan')
-                ->color($this->warnaUtilisasi($m['utilization_bp'])),
+                ->color($this->warnaUtilisasi($m['utilization_bp']))
+                ->extraAttributes(['title' => 'Recorded ÷ Billed']),
             Stat::make('Overall Efficiency', $efisiensi)
                 ->description('VST dari Default: '.$vstDefault)
-                ->color(($m['default_vst_share_bp'] ?? 0) > 3000 ? 'warning' : 'gray'),
+                ->color(($m['default_vst_share_bp'] ?? 0) > 3000 ? 'warning' : 'gray')
+                ->extraAttributes(['title' => 'Σ VST efektif ÷ Σ jam aktual blok']),
             Stat::make('Recorded Hours', Format::hours($m['recorded_minutes']).' jam')
-                ->description('termasuk jam tanpa MO'),
+                ->description('termasuk jam tanpa MO')
+                ->extraAttributes(['title' => 'Σ durasi work log valid']),
             Stat::make('Nilai Recorded Hours', Format::rupiah($m['value_recorded_rupiah']))
-                ->description('tarif per mekanik-jam dari kontrak'),
+                ->description('tarif per mekanik-jam dari kontrak')
+                ->extraAttributes(['title' => 'Recorded × Fee ÷ jam kontrak per minggu']),
             Stat::make('Job Done %', Format::percent($m['job_done_bp']))
-                ->description($m['active_mo_count'].' MO aktif · '.$m['mo_done'].' selesai'),
+                ->description($m['active_mo_count'].' MO aktif · '.$m['mo_done'].' selesai')
+                ->extraAttributes(['title' => 'MO Done (as-of akhir periode) ÷ MO aktif']),
             Stat::make($idle < 0 ? 'Over Contract' : 'Idle Hours', Format::hours(abs($idle)).' jam')
                 ->description($idle < 0 ? 'melebihi kontrak' : 'dari kontrak yang ditagihkan')
-                ->color($idle < 0 ? 'danger' : 'gray'),
+                ->color($idle < 0 ? 'danger' : 'gray')
+                ->extraAttributes(['title' => 'Billed − Recorded']),
         ];
     }
 
