@@ -6,7 +6,7 @@ use App\Support\Format;
 
 /**
  * Rumus inti dashboard (PRD §9.3, FEAT-08 bagian e). Murni: menerima angka, mengembalikan angka.
- * Semua pembagian dengan nol menghasilkan null (tampil "—"). Persen dalam basis point.
+ * Semua pembagian dengan nol menghasilkan null (tampil "-"). Persen dalam basis point.
  */
 final class MetricsCalculator
 {

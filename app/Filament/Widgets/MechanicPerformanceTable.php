@@ -27,7 +27,7 @@ class MechanicPerformanceTable extends Widget
         $m = app(MetricsService::class)->forPeriod($year, $month);
 
         $baris = collect($m['per_mechanic'])->map(fn (array $r): array => [
-            ($r['code'].' — '.$r['name']).($r['is_registered'] ? '' : ' (Tidak terdaftar)'),
+            ($r['code'].' - '.$r['name']).($r['is_registered'] ? '' : ' (Tidak terdaftar)'),
             (string) $r['shifts_worked'],
             Format::hours($r['capacity_minutes'], 'jam'),
             Format::hours($r['recorded_minutes'], 'jam'),

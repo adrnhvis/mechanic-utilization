@@ -40,9 +40,9 @@ class DataQualityPanel extends Widget
             ->orderByDesc('work_date')->orderBy('excel_row')
             ->limit(10)->get()
             ->map(fn (Anomaly $a): array => [
-                'tanggal' => $a->work_date ? CarbonImmutable::parse($a->work_date)->format('j M Y') : '—',
-                'sheet' => $a->sheet_name ?? '—',
-                'baris' => $a->excel_row ?? '—',
+                'tanggal' => $a->work_date ? CarbonImmutable::parse($a->work_date)->format('j M Y') : '-',
+                'sheet' => $a->sheet_name ?? '-',
+                'baris' => $a->excel_row ?? '-',
                 'kode' => $a->code->label(),
                 'pesan' => $a->message,
             ])->all();

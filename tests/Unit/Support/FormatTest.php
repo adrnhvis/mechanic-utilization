@@ -26,9 +26,9 @@ class FormatTest extends TestCase
 
     public function test_null_menjadi_strip(): void
     {
-        $this->assertSame('—', Format::hours(null));
-        $this->assertSame('—', Format::percent(null));
-        $this->assertSame('—', Format::rupiah(null));
+        $this->assertSame('-', Format::hours(null));
+        $this->assertSame('-', Format::percent(null));
+        $this->assertSame('-', Format::rupiah(null));
     }
 
     public function test_rasio_penyebut_nol_menjadi_null(): void

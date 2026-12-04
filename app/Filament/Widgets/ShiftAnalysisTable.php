@@ -32,7 +32,7 @@ class ShiftAnalysisTable extends Widget
         foreach ($m['per_shift'] as $kunci => $s) {
             $baris[] = [
                 $label[$kunci],
-                $s['billed'] > 0 ? Format::hours($s['billed'], 'jam') : '—',
+                $s['billed'] > 0 ? Format::hours($s['billed'], 'jam') : '-',
                 Format::hours($s['recorded'], 'jam'),
                 Format::percent($s['utilization_bp']),
                 Format::hours($s['waiting_travel'], 'jam'),

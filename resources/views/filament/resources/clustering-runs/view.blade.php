@@ -32,7 +32,7 @@
                 <div><dt style="color:#6b7280">k terpilih</dt><dd>{{ $this->record->selected_k }} ({{ $this->record->selection_reason === 'max_silhouette' ? 'silhouette tertinggi' : 'skor mirip, dipilih k terkecil' }})</dd></div>
                 <div><dt style="color:#6b7280">Silhouette</dt><dd>{{ number_format($this->record->silhouette, 3, ',', '') }}</dd></div>
                 <div><dt style="color:#6b7280">Fitur dipakai</dt><dd>{{ count($this->record->used_features ?? []) }}</dd></div>
-                <div><dt style="color:#6b7280">Fitur dibuang</dt><dd>{{ implode(', ', $this->record->dropped_features ?? []) ?: '—' }}</dd></div>
+                <div><dt style="color:#6b7280">Fitur dibuang</dt><dd>{{ implode(', ', $this->record->dropped_features ?? []) ?: '-' }}</dd></div>
                 <div><dt style="color:#6b7280">Versi</dt><dd>skrip {{ $this->record->script_version }} · sklearn {{ $this->record->sklearn_version }}</dd></div>
             </dl>
         </x-filament::section>

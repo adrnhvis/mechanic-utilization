@@ -26,7 +26,7 @@
                                     <td class="px-3 py-2">{{ $baris['waktu'] }}</td>
                                     <td class="px-3 py-2">{{ $baris['oleh'] }}</td>
                                     <td class="px-3 py-2">{{ $kunci }}</td>
-                                    <td class="px-3 py-2">{{ $baris['properties']['old'][$kunci] ?? '—' }}</td>
+                                    <td class="px-3 py-2">{{ $baris['properties']['old'][$kunci] ?? '-' }}</td>
                                     <td class="px-3 py-2">{{ $nilaiBaru }}</td>
                                 </tr>
                             @endforeach

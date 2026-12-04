@@ -4,11 +4,11 @@ namespace App\Support;
 
 /**
  * Format tampilan (PRD §10, FEAT-05 bagian f). Angka disimpan integer; format hanya di sini.
- * Null atau penyebut nol selalu menjadi "—".
+ * Null atau penyebut nol selalu menjadi "-".
  */
 final class Format
 {
-    public const DASH = '—';
+    public const DASH = '-';
 
     /** Menit ke jam dengan 2 desimal, koma sebagai pemisah desimal. */
     public static function hours(?int $minutes, ?string $satuan = null): string
