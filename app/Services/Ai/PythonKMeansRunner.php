@@ -39,7 +39,11 @@ final class PythonKMeansRunner implements KMeansRunner
         $stderr = mb_substr($proses->getErrorOutput(), 0, self::STDERR_MAKS);
         $kode = $proses->getExitCode();
 
-        if ($kode === 127 || $kode === 9009) {
+        // Binary tidak ada: Windows memberi exit 1 dengan "not recognized", Unix 127 dengan "not found".
+        $binaryTidakAda = in_array($kode, [127, 9009], true)
+            || (bool) preg_match('/not recognized|not found|No such file/i', $stderr);
+
+        if ($binaryTidakAda) {
             throw new KMeansRunnerException(AiErrorCode::Environment, 'Python tidak ditemukan.', $kode, stderr: $stderr);
         }
 
