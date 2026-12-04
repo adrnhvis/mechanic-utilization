@@ -12,6 +12,7 @@ use App\Filament\Widgets\LatestCapacityCard;
 use App\Filament\Widgets\MechanicPerformanceTable;
 use App\Filament\Widgets\MonthlyTrendChart;
 use App\Filament\Widgets\PeriodBreakdownTable;
+use App\Filament\Widgets\RecordedIdleChart;
 use App\Filament\Widgets\ShiftAnalysisTable;
 use App\Filament\Widgets\WorkOrderStatusChart;
 use App\Models\DailyWorkload;
@@ -42,6 +43,7 @@ class Dashboard extends BaseDashboard
             BillingSummaryTable::class,
             JobEfficiencySummary::class,
             WorkOrderStatusChart::class,
+            RecordedIdleChart::class,
             ShiftAnalysisTable::class,
             MechanicPerformanceTable::class,
             DataQualityPanel::class,
