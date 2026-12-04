@@ -73,6 +73,7 @@ class ViewClusteringRun extends ViewRecord
                 ->label('Saran Kapasitas Periode Baru')
                 ->color('gray')
                 ->modalHeading('Saran Kapasitas Periode Baru')
+                ->modalDescription('Estimasi deskriptif dari pola historis. Hasil tidak disimpan dan bukan prediksi pasti. Fitur yang tidak diisi (mode manual) memakai median anggota run.')
                 ->modalSubmitActionLabel('Hitung')
                 ->form([
                     Radio::make('mode')
