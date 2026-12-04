@@ -10,6 +10,7 @@ use App\Filament\Widgets\JobEfficiencySummary;
 use App\Filament\Widgets\KpiOverview;
 use App\Filament\Widgets\LatestCapacityCard;
 use App\Filament\Widgets\MechanicPerformanceTable;
+use App\Filament\Widgets\MonthlyTrendChart;
 use App\Filament\Widgets\PeriodBreakdownTable;
 use App\Filament\Widgets\ShiftAnalysisTable;
 use App\Filament\Widgets\WorkOrderStatusChart;
@@ -46,6 +47,7 @@ class Dashboard extends BaseDashboard
             DataQualityPanel::class,
             LatestCapacityCard::class,
             PeriodBreakdownTable::class,
+            MonthlyTrendChart::class,
         ];
     }
 
