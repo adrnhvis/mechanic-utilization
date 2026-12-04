@@ -34,6 +34,13 @@ class ClusteringRunResource extends Resource
         return ClusteringRunsTable::configure($table);
     }
 
+    public static function getRelations(): array
+    {
+        return [
+            RelationManagers\ResultsRelationManager::class,
+        ];
+    }
+
     public static function getPages(): array
     {
         return [
