@@ -102,14 +102,14 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 - [x] `MetricsService` + kalkulator + unit test contoh baku (R-01..R-20 inti; DTO belum)
 - [x] Page `Dashboard` + filter Tahun/Bulan (empty state global belum)
 - [x] `KpiOverview` (banner dan billing belum)
-- [ ] `JobEfficiencySummary` (belum), `WorkOrderStatusChart` (belum)
-- [ ] `PeriodBreakdownTable` + `PeriodBreakdownChart`
+- [x] `JobEfficiencySummary`, `WorkOrderStatusChart`
+- [ ] `PeriodBreakdownChart` (belum). `PeriodBreakdownTable` sudah ada.
 - [x] `ShiftAnalysisTable` + chart *(potong #4)*
 - [x] `MechanicPerformanceTable` *(potong #4: kolom detail)*
 - [x] `RecordedIdleChart`
 - [x] `DataQualityPanel`
 - [x] `LatestCapacityCard` (empty state dulu; isi setelah FEAT-09)
-- [ ] Test AC-08-1..9
+- [x] Test AC-08-1..9
 
 ## FEAT-09 K-Means Clustering — Hari 6 · 9 jam · dependensi: FEAT-04, FEAT-07
 
