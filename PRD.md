@@ -92,7 +92,7 @@ Multi-role/RBAC, registrasi publik, reset password via email, integrasi DMS Volv
 
 | Mata kuliah | Bukti di sistem |
 |---|---|
-| Pengembangan Sistem Enterprise | Panel Filament 5: 5 Resource, 2 Page custom, ±12 Widget. Queue database, audit log, autentikasi, test Pest |
+| Pengembangan Sistem Enterprise | Panel Filament 5: 4 Resource, 3 Page custom, 17 Widget. Queue database, audit log, autentikasi, test PHPUnit |
 | Kecerdasan Buatan | `ai/kmeans_cluster.py` (scikit-learn K-Means + Silhouette), dipanggil dari `RunClusteringJob`. Pemilihan k, scaler dan centroid disimpan per run, pelabelan deterministik, pytest |
 
 ---
@@ -675,16 +675,16 @@ Minggu-dalam-bulan: W1 = tgl 1–7, W2 = 8–14, W3 = 15–21, W4 = 22–28, W5 
 
 | ID | Nama | Rumus | Penyebut | Edge case | Contoh |
 |---|---|---|---|---|---|
-| RSK-01 | Billed Minutes | `D × M × Hm × S` | — | — | 30 × 2 × 480 × 3 = 86.400 menit = **1.440 jam** |
-| RSK-02 | Recorded Minutes | Σ `work_logs.duration_minutes` (valid) di periode, termasuk tanpa MO dan mekanik tak dikenal | — | Tidak dipotong | 60.480 menit = **1.008 jam** |
-| RSK-03 | Utilization | R-02 ÷ R-01 | R-01 | Boleh > 100% | 60.480 ÷ 86.400 = **70,0%** |
-| RSK-04 | Idle Hours | R-01 − R-02; jika negatif ditampilkan sebagai "Over Contract" | — | — | 86.400 − 60.480 = 25.920 menit = **432 jam** |
-| RSK-05 | Contract hours/week | `M × H × S × W` | — | — | 2 × 8 × 3 × 7 = **336 jam** |
-| RSK-06 | Rate per mekanik-jam | `F ÷ R-05` | R-05 | — | 66.000.000 ÷ 336 = **Rp196.429** (196.428,57) |
-| RSK-07 | Fee periode | `round(F × D ÷ 7)` | 7 | Prorata hari kalender, bukan W | 66.000.000 × 30 ÷ 7 = **Rp282.857.143** |
-| RSK-08 | Nilai Recorded Hours | `round(R-02 × F ÷ (M × Hm × S × W))` | — | Integer tanpa pembulatan antara | 60.480 × 66.000.000 ÷ 20.160 = **Rp198.000.000** |
-| RSK-09 | VST efektif blok | `vst_manual_minutes ?? vst_excel_minutes ?? V0` | — | V0 dari settings saat ini (retroaktif) | Blok tanpa VST → 180 menit |
-| RSK-10 | Efficiency | Σ R-09 ÷ Σ `total_minutes`, untuk blok dengan total_minutes > 0 | Σ jam aktual blok | Tidak dibatasi 100% | 37.800 ÷ 43.200 = **87,5%** |
+| R-01 | Billed Minutes | `D × M × Hm × S` | — | — | 30 × 2 × 480 × 3 = 86.400 menit = **1.440 jam** |
+| R-02 | Recorded Minutes | Σ `work_logs.duration_minutes` (valid) di periode, termasuk tanpa MO dan mekanik tak dikenal | — | Tidak dipotong | 60.480 menit = **1.008 jam** |
+| R-03 | Utilization | R-02 ÷ R-01 | R-01 | Boleh > 100% | 60.480 ÷ 86.400 = **70,0%** |
+| R-04 | Idle Hours | R-01 − R-02; jika negatif ditampilkan sebagai "Over Contract" | — | — | 86.400 − 60.480 = 25.920 menit = **432 jam** |
+| R-05 | Contract hours/week | `M × H × S × W` | — | — | 2 × 8 × 3 × 7 = **336 jam** |
+| R-06 | Rate per mekanik-jam | `F ÷ R-05` | R-05 | — | 66.000.000 ÷ 336 = **Rp196.429** (196.428,57) |
+| R-07 | Fee periode | `round(F × D ÷ 7)` | 7 | Prorata hari kalender, bukan W | 66.000.000 × 30 ÷ 7 = **Rp282.857.143** |
+| R-08 | Nilai Recorded Hours | `round(R-02 × F ÷ (M × Hm × S × W))` | — | Integer tanpa pembulatan antara | 60.480 × 66.000.000 ÷ 20.160 = **Rp198.000.000** |
+| R-09 | VST efektif blok | `vst_manual_minutes ?? vst_excel_minutes ?? V0` | — | V0 dari settings saat ini (retroaktif) | Blok tanpa VST → 180 menit |
+| R-10 | Efficiency | Σ R-09 ÷ Σ `total_minutes`, untuk blok dengan total_minutes > 0 | Σ jam aktual blok | Tidak dibatasi 100% | 37.800 ÷ 43.200 = **87,5%** |
 | R-11 | % VST dari Default | Σ R-09 (sumber Default) ÷ Σ R-09 | Σ VST efektif | Jika > 30%, badge kuning | 10.800 ÷ 37.800 = **28,6%** |
 | R-12 | MO aktif | distinct `mo_number` dari blok di periode | — | — | 210 |
 | R-13 | MO Done / Pending | Status as-of akhir periode atas R-12 | — | Σ alasan = Pending | Done 150; Pending 60 = WP 25 + MJ 10 + HO 15 + Belum Ada Status 10 |
@@ -951,7 +951,7 @@ Banner tetap di halaman K-Means Clustering, Hasil Analisis, dan kartu Dashboard:
 | f | Settings global dan **retroaktif**. Keterbatasan ditampilkan di form: "Perubahan menghitung ulang seluruh periode". W hanya untuk R-05/R-06/R-08 | Sederhana untuk 1 minggu | Tanggal efektif (Fase 2) |
 | g | `day_basis` default `covered`, opsi `calendar`; banner data tidak lengkap | Tahun berjalan tidak terlihat rendah karena bulan yang belum terjadi | Hanya calendar |
 | h | Mekanik tak dikenal **masuk** Recorded + `UNKNOWN_MECHANIC` | Jam tidak pernah dibuang | Dikecualikan (melanggar "tidak memotong jam") |
-| i | SQLite: WAL + busy_timeout + 1 worker + transaksi singkat + retry | Cukup untuk 1 pengguna | Pindah MySQL (Fase 2) |
+| i | SQLite: WAL + busy_timeout + 1 worker + transaksi singkat + retry. **Status aktual (2026-12-05):** WAL belum diaktifkan (`journal_mode=delete`); `busy_timeout=60000` berasal dari default koneksi, bukan 5000. Lihat README bagian Keterbatasan | Cukup untuk 1 pengguna | Pindah MySQL (Fase 2) |
 
 ### 12.2 Open Questions
 
