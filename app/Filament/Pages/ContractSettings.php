@@ -126,7 +126,7 @@ class ContractSettings extends Page implements HasForms
             ->get()
             ->map(fn ($a): array => [
                 'waktu' => $a->created_at?->format('d M Y H:i'),
-                'oleh' => $a->causer?->name ?? '—',
+                'oleh' => $a->causer?->name ?? '-',
                 'perubahan' => $a->description,
                 'properties' => $a->properties?->toArray() ?? [],
             ])
@@ -146,7 +146,7 @@ class ContractSettings extends Page implements HasForms
         $jam = (float) ($d['mechanics_per_shift'] ?? 0) * (float) ($d['hours_per_shift'] ?? 0) * (float) ($d['shifts_per_day'] ?? 0) * (float) ($d['days_per_week'] ?? 0);
 
         if ($jam <= 0) {
-            return '—';
+            return '-';
         }
 
         return 'Rp'.number_format((float) ($d['weekly_fee_rupiah'] ?? 0) / $jam, 0, ',', '.');

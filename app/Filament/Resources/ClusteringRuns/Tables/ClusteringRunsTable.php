@@ -19,16 +19,16 @@ class ClusteringRunsTable
             ->emptyStateDescription('Jalankan analisis dari halaman K-Means Clustering.')
             ->columns([
                 TextColumn::make('created_at')->label('Waktu')->dateTime('d M Y H:i')->sortable(),
-                TextColumn::make('user.name')->label('Oleh')->placeholder('—'),
+                TextColumn::make('user.name')->label('Oleh')->placeholder('-'),
                 TextColumn::make('rentang')
                     ->label('Rentang')
                     ->state(fn ($record): string => $record->date_from->translatedFormat('j M').' – '.$record->date_to->translatedFormat('j M Y')),
                 TextColumn::make('unit')->label('Unit')->formatStateUsing(fn (AnalysisUnit $state): string => $state->label()),
-                TextColumn::make('n_points')->label('n')->placeholder('—'),
-                TextColumn::make('selected_k')->label('k')->placeholder('—'),
+                TextColumn::make('n_points')->label('n')->placeholder('-'),
+                TextColumn::make('selected_k')->label('k')->placeholder('-'),
                 TextColumn::make('silhouette')
                     ->label('Silhouette')
-                    ->formatStateUsing(fn ($state): string => $state === null ? '—' : number_format((float) $state, 3, ',', ''))
+                    ->formatStateUsing(fn ($state): string => $state === null ? '-' : number_format((float) $state, 3, ',', ''))
                     ->badge(fn ($record): bool => $record->quality_flag === 'weak')
                     ->color(fn ($record): string => $record->quality_flag === 'weak' ? 'warning' : 'gray')
                     ->description(fn ($record): ?string => $record->quality_flag === 'weak' ? 'lemah' : null),
@@ -38,7 +38,7 @@ class ClusteringRunsTable
                     ->formatStateUsing(fn (RunStatus $state): string => $state->label()),
                 TextColumn::make('duration_ms')
                     ->label('Durasi')
-                    ->formatStateUsing(fn ($state): string => $state === null ? '—' : round($state / 1000, 1).' detik'),
+                    ->formatStateUsing(fn ($state): string => $state === null ? '-' : round($state / 1000, 1).' detik'),
             ])
             ->recordActions([
                 ViewAction::make()->label('Lihat'),

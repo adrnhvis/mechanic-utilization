@@ -41,7 +41,7 @@ class DataCoverageBanner extends Widget
                 $period['label'],
                 $basis,
                 $m['days'],
-                $m['days'] > 0 ? $period['start']->format('j').'–'.$period['start']->addDays($m['days'] - 1)->format('j M') : '—',
+                $m['days'] > 0 ? $period['start']->format('j').'–'.$period['start']->addDays($m['days'] - 1)->format('j M') : '-',
             ),
             'peringatan' => count($hilang) > 0
                 ? sprintf('Data tidak lengkap: %d hari tanpa catatan (%s)', count($hilang), $daftar)

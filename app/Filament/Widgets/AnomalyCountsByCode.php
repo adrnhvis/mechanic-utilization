@@ -28,7 +28,7 @@ class AnomalyCountsByCode extends StatsOverviewWidget
                 $n = (int) ($jumlah[$kode->value] ?? 0);
                 $warna = $n === 0 ? 'success' : ($kode->severity() === Severity::Error ? 'danger' : 'warning');
 
-                $stat = Stat::make($kode->label(), $n === 0 ? '0 — OK' : (string) $n)
+                $stat = Stat::make($kode->label(), $n === 0 ? '0 - OK' : (string) $n)
                     ->color($warna)
                     ->url(AnomalyResource::urlFor(code: $kode->value));
 

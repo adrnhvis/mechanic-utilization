@@ -26,17 +26,17 @@ class WorkLogsRelationManager extends RelationManager
                 TextColumn::make('excel_row')->label('Baris Excel'),
                 TextColumn::make('start_minute')
                     ->label('Mulai')
-                    ->formatStateUsing(fn (?int $state): string => $state === null ? '—' : sprintf('%02d:%02d', intdiv($state, 60) % 24, $state % 60)),
+                    ->formatStateUsing(fn (?int $state): string => $state === null ? '-' : sprintf('%02d:%02d', intdiv($state, 60) % 24, $state % 60)),
                 TextColumn::make('finish_minute')
                     ->label('Selesai')
-                    ->formatStateUsing(fn (?int $state): string => $state === null ? '—' : sprintf('%02d:%02d', intdiv($state, 60) % 24, $state % 60)),
+                    ->formatStateUsing(fn (?int $state): string => $state === null ? '-' : sprintf('%02d:%02d', intdiv($state, 60) % 24, $state % 60)),
                 TextColumn::make('duration_minutes')
                     ->label('Jam')
                     ->formatStateUsing(fn (?int $state): string => number_format(($state ?? 0) / 60, 2, ',', '.')),
                 TextColumn::make('description')->label('Deskripsi')->wrap(),
                 TextColumn::make('carried_fields')
                     ->label('Terbawa dari baris atas')
-                    ->formatStateUsing(fn (?array $state): string => $state ? implode(', ', $state) : '—')
+                    ->formatStateUsing(fn (?array $state): string => $state ? implode(', ', $state) : '-')
                     ->color('gray')
                     ->italic(),
             ])

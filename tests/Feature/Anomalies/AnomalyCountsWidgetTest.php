@@ -27,7 +27,7 @@ class AnomalyCountsWidgetTest extends TestCase
         Anomaly::query()->create(['import_id' => $import->id, 'code' => AnomalyCode::UnknownShift->value, 'severity' => 'error', 'message' => 'x', 'sheet_name' => '07', 'excel_row' => 170, 'work_date' => '2026-11-07']);
 
         Livewire::test(AnomalyCountsByCode::class)
-            ->assertSee('0 — OK')
+            ->assertSee('0 - OK')
             ->assertSee('Shift Tidak Dikenal');
     }
 }

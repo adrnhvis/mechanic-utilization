@@ -199,7 +199,7 @@ class KMeansClustering extends Page implements HasForms
         $state = $this->data ?? [];
         $n = $this->jumlahTitik();
 
-        return "Jalankan K-Means atas {$n} titik (".($state['dari'] ?? '—').' – '.($state['sampai'] ?? '—').').';
+        return "Jalankan K-Means atas {$n} titik (".($state['dari'] ?? '-').' – '.($state['sampai'] ?? '-').').';
     }
 
     /** @return array<string, int> */
