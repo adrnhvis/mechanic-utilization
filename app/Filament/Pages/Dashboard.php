@@ -11,6 +11,7 @@ use App\Filament\Widgets\KpiOverview;
 use App\Filament\Widgets\LatestCapacityCard;
 use App\Filament\Widgets\MechanicPerformanceTable;
 use App\Filament\Widgets\MonthlyTrendChart;
+use App\Filament\Widgets\PeriodBreakdownChart;
 use App\Filament\Widgets\PeriodBreakdownTable;
 use App\Filament\Widgets\RecordedIdleChart;
 use App\Filament\Widgets\ShiftAnalysisTable;
@@ -49,6 +50,7 @@ class Dashboard extends BaseDashboard
             DataQualityPanel::class,
             LatestCapacityCard::class,
             PeriodBreakdownTable::class,
+            PeriodBreakdownChart::class,
             MonthlyTrendChart::class,
         ];
     }
