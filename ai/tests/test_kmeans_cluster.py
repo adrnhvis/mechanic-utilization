@@ -35,6 +35,7 @@ def test_blobs_selects_k3():
     payload = muat_fixture()
     hasil = km.run(payload)
     assert hasil["selected_k"] == 3
+    assert hasil["silhouette"] > 0.7  # AC-09-5
 
 
 def test_same_blob_same_cluster():

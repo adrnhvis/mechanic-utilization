@@ -53,6 +53,7 @@ class PythonIntegrationTest extends TestCase
         $hasil = (new PythonKMeansRunner)->run($this->fixture());
 
         $this->assertSame(3, $hasil['selected_k']);
+        $this->assertGreaterThan(0.7, $hasil['silhouette'], 'AC-09-5: silhouette harus > 0,7.');
 
         $grup = json_decode(file_get_contents(base_path('ai/tests/fixtures/blobs_groups.json')), true);
         $label = array_column($hasil['labels'], 'cluster_index');
