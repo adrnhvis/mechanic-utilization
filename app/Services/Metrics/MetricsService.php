@@ -36,7 +36,23 @@ final class MetricsService
     {
         $scope = 'dashboard:'.$year.':'.($month ?? 'all');
 
-        return Cache::remember(MetricsCache::key($scope), 3600, fn (): array => $this->hitungPeriode($year, $month));
+        // Cache hanya menyimpan data primitif. Objek CarbonImmutable di-serialize sebagai
+        // __PHP_Incomplete_Class saat dibaca ulang, jadi tanggal disimpan sebagai string.
+        $data = Cache::remember(MetricsCache::key($scope), 3600, function () use ($year, $month): array {
+            $m = $this->hitungPeriode($year, $month);
+            $m['period'] = [
+                ...$m['period'],
+                'start' => $m['period']['start']->toDateString(),
+                'end' => $m['period']['end']->toDateString(),
+            ];
+
+            return $m;
+        });
+
+        $data['period']['start'] = CarbonImmutable::parse($data['period']['start']);
+        $data['period']['end'] = CarbonImmutable::parse($data['period']['end']);
+
+        return $data;
     }
 
     /**
