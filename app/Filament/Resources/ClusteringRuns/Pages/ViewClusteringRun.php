@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ClusteringRuns\Pages;
 
 use App\Enums\RunStatus;
 use App\Filament\Resources\ClusteringRuns\ClusteringRunResource;
+use App\Filament\Widgets\SilhouetteByKChart;
 use App\Models\ClusteringRun;
 use Filament\Resources\Pages\ViewRecord;
 
@@ -19,6 +20,17 @@ class ViewClusteringRun extends ViewRecord
     public function getTitle(): string
     {
         return 'Run #'.$this->record->id;
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        if (! $this->sudahSelesai()) {
+            return [];
+        }
+
+        return [
+            SilhouetteByKChart::make(['runId' => $this->record->id]),
+        ];
     }
 
     public function sudahSelesai(): bool
