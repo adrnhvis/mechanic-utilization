@@ -5,22 +5,22 @@
             <table class="w-full text-sm">
                 <thead>
                     <tr class="text-left text-gray-500">
-                        <th class="py-2">Mekanik</th>
-                        <th class="py-2 text-right">Shift</th>
-                        <th class="py-2 text-right">Kapasitas hadir</th>
-                        <th class="py-2 text-right">Recorded</th>
-                        <th class="py-2 text-right">Idle</th>
-                        <th class="py-2 text-right">Utilization</th>
-                        <th class="py-2 text-right">Blok</th>
-                        <th class="py-2 text-right">Std Hrs</th>
-                        <th class="py-2 text-right">Efficiency</th>
+                        <th style="padding:0.5rem 1rem;white-space:nowrap" class="py-2">Mekanik</th>
+                        <th style="padding:0.5rem 1rem;white-space:nowrap" class="py-2 text-right">Shift</th>
+                        <th style="padding:0.5rem 1rem;white-space:nowrap" class="py-2 text-right">Kapasitas hadir</th>
+                        <th style="padding:0.5rem 1rem;white-space:nowrap" class="py-2 text-right">Recorded</th>
+                        <th style="padding:0.5rem 1rem;white-space:nowrap" class="py-2 text-right">Idle</th>
+                        <th style="padding:0.5rem 1rem;white-space:nowrap" class="py-2 text-right">Utilization</th>
+                        <th style="padding:0.5rem 1rem;white-space:nowrap" class="py-2 text-right">Blok</th>
+                        <th style="padding:0.5rem 1rem;white-space:nowrap" class="py-2 text-right">Std Hrs</th>
+                        <th style="padding:0.5rem 1rem;white-space:nowrap" class="py-2 text-right">Efficiency</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y">
                     @forelse ($baris as $r)
                         <tr>
                             @foreach ($r as $i => $sel)
-                                <td class="py-2 {{ $i === 0 ? '' : 'text-right tabular-nums' }}">{{ $sel }}</td>
+                                <td style="padding:0.5rem 1rem;white-space:nowrap" class="py-2 {{ $i === 0 ? '' : 'text-right tabular-nums' }}">{{ $sel }}</td>
                             @endforeach
                         </tr>
                     @empty
