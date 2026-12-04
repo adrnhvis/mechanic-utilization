@@ -10,6 +10,7 @@ use App\Filament\Widgets\JobEfficiencySummary;
 use App\Filament\Widgets\KpiOverview;
 use App\Filament\Widgets\LatestCapacityCard;
 use App\Filament\Widgets\MechanicPerformanceTable;
+use App\Filament\Widgets\PeriodBreakdownTable;
 use App\Filament\Widgets\ShiftAnalysisTable;
 use App\Filament\Widgets\WorkOrderStatusChart;
 use App\Models\DailyWorkload;
@@ -44,6 +45,7 @@ class Dashboard extends BaseDashboard
             MechanicPerformanceTable::class,
             DataQualityPanel::class,
             LatestCapacityCard::class,
+            PeriodBreakdownTable::class,
         ];
     }
 

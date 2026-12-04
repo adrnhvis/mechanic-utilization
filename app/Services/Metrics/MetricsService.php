@@ -86,6 +86,7 @@ final class MetricsService
             'per_shift' => $this->perShift($logs, $period['days'], $setting),
             'per_mechanic' => $this->perMechanic($logs, $blocks, $setting),
             'anomaly_counts' => $this->anomalyCounts($start, $end),
+            'breakdown' => $this->breakdown($year, $month, $setting),
             'weeks' => round($period['days'] / 7, 2),
             'fee_period_rupiah' => $this->feePeriod($period['days'], $setting),
             'rate_per_mechanic_hour_rupiah' => $this->ratePerMechanicHour($setting),
@@ -208,6 +209,86 @@ final class MetricsService
             ->map(fn (Collection $day): int => (int) $day->sum('duration_minutes'));
 
         return (int) $perDay->sum(fn (int $recordedDay): int => $this->calc->overContractMinutes($recordedDay, $billedPerDay));
+    }
+
+    /**
+     * Rincian per baris periode (FEAT-08 komponen 7–8). Bulan terpilih: Minggu 1–5 (tanggal 1–7, 8–14, 15–21, 22–28, 29–akhir).
+     * Full Year: per bulan. Baris tanpa hari Covered tidak ditampilkan. Baris Total = nilai periode, bukan rata-rata.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function breakdown(int $year, ?int $month, $setting): array
+    {
+        $rows = [];
+        if ($month === null) {
+            for ($m = 1; $m <= 12; $m++) {
+                $r = $this->rowFor($year, $m, null, null, $setting);
+                if ($r !== null) {
+                    $rows[] = $r;
+                }
+            }
+
+            return $rows;
+        }
+
+        $akhir = CarbonImmutable::create($year, $month, 1)->endOfMonth()->day;
+        $batas = [[1, 7], [8, 14], [15, 21], [22, 28], [29, $akhir]];
+        foreach ($batas as $i => [$dari, $sampai]) {
+            if ($dari > $akhir) {
+                continue;
+            }
+            $r = $this->rowFor($year, $month, $dari, min($sampai, $akhir), $setting, 'W'.($i + 1));
+            if ($r !== null) {
+                $rows[] = $r;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Satu baris breakdown. Null jika tidak ada hari Covered di rentang itu.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function rowFor(int $year, int $month, ?int $dari, ?int $sampai, $setting, ?string $label = null): ?array
+    {
+        $awal = $dari === null
+            ? CarbonImmutable::create($year, $month, 1)
+            : CarbonImmutable::create($year, $month, $dari);
+        $akhirTgl = $dari === null
+            ? CarbonImmutable::create($year, $month, 1)->endOfMonth()
+            : CarbonImmutable::create($year, $month, $sampai);
+
+        $p = $this->periods->resolve($year, $month);
+        $hariCovered = DailyWorkload::query()
+            ->whereDate('work_date', '>=', $awal->toDateString())
+            ->whereDate('work_date', '<=', $akhirTgl->toDateString())
+            ->where('has_data', true)
+            ->count();
+        if ($hariCovered === 0) {
+            return null;
+        }
+
+        $logs = WorkLog::query()
+            ->whereHas('import', fn ($q) => $q->where('is_active', true))
+            ->whereDate('work_date', '>=', $awal->toDateString())
+            ->whereDate('work_date', '<=', $akhirTgl->toDateString())
+            ->where('duration_minutes', '>', 0)
+            ->get(['duration_minutes']);
+        $recorded = (int) $logs->sum('duration_minutes');
+
+        $billed = $this->calc->billedMinutes($hariCovered, $setting->mechanics_per_shift, $setting->minutes_per_shift, $setting->shifts_per_day);
+
+        return [
+            'label' => $label ?? $awal->translatedFormat('F'),
+            'range' => $dari === null ? null : $awal->format('j').'–'.$akhirTgl->format('j M'),
+            'days' => $hariCovered,
+            'billed_minutes' => $billed,
+            'recorded_minutes' => $recorded,
+            'utilization_bp' => $this->calc->utilizationBp($recorded, $billed),
+            'fee_rupiah' => (int) round($setting->weekly_fee_rupiah * $hariCovered / 7),
+        ];
     }
 
     /**
