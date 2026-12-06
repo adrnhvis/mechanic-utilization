@@ -129,7 +129,7 @@ Halaman Hasil Analisis: silhouette per k, scatter, profil cluster, rekomendasi, 
 
 ---
 
-## 6. Peta fitur (FEAT-01..10)
+## 6. Peta fitur (FEAT-01..11)
 
 | FEAT | Tujuan singkat | AC | Halaman |
 |---|---|---|---|
@@ -143,6 +143,7 @@ Halaman Hasil Analisis: silhouette per k, scatter, profil cluster, rekomendasi, 
 | 08 | Executive Dashboard: KPI, shift, mekanik, kualitas data | 1–9 | Executive Dashboard |
 | 09 | K-Means: jalankan di queue, pilih k, label, kapasitas | 1–9 | K-Means Clustering |
 | 10 | Hasil Analisis: chart, profil, riwayat, saran periode baru | 1–7 | Hasil Analisis |
+| 11 | Mobile API read-only `/api/v1` (Sanctum token) untuk aplikasi Android | 1–13 | — (route API) |
 
 ---
 
@@ -319,7 +320,7 @@ Demo end-to-end sintetis 3 bulan (Sep–Nov 2026), rincian di `docs/verifikasi-d
 | `PRD.md` | Spesifikasi lengkap: tujuan, scope, arsitektur, model data, algoritma parser, kamus rumus (R-01..R-25), modul AI, NFR, risiko, Open Questions. |
 | `engineering.md` | Konvensi kode, prompt untuk AI coding agent, cara menjalankan lokal + troubleshooting. |
 | `todo.md` | Checklist per FEAT, jadwal 7 hari, catatan penyimpangan. |
-| `docs/features/FEAT-01..10` | Spesifikasi per fitur dengan kriteria penerimaan (AC). |
+| `docs/features/FEAT-01..11` | Spesifikasi per fitur dengan kriteria penerimaan (AC). |
 | `docs/verifikasi-demo.md` | Hasil pengukuran demo dan NFR (terukur vs estimasi). |
 | `docs/audit-konsistensi.md` | Audit silang antar dokumen. |
 

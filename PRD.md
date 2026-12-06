@@ -9,7 +9,7 @@
 | Tim / tenggat | 1 developer (dibantu AI coding agent), **7 hari kerja** |
 | Mata kuliah | Pengembangan Sistem Enterprise (wajib Filament) dan Kecerdasan Buatan (K-Means + Silhouette Score) |
 | Zona waktu / locale | `Asia/Jakarta`, tampilan `id-ID` (ribuan memakai titik, desimal memakai koma) |
-| Dokumen turunan | `docs/features/FEAT-01` s.d. `FEAT-10`, `engineering.md`, `todo.md`, `docs/audit-konsistensi.md` |
+| Dokumen turunan | `docs/features/FEAT-01` s.d. `FEAT-11`, `engineering.md`, `todo.md`, `docs/audit-konsistensi.md` |
 
 > **Sumber kebenaran.** Jika dokumen saling bertentangan, urutan yang berlaku adalah PRD.md, lalu FEAT-xx, lalu engineering.md, lalu todo.md. Kode yang menyimpang dari PRD dianggap bug.
 
@@ -79,6 +79,7 @@ Kalimat baku untuk UI: *"K-Means mengelompokkan pola beban historis; angka kebut
 | FEAT-08 | Executive Dashboard |
 | FEAT-09 | Halaman K-Means Clustering (form, jalankan, status) + jembatan Python |
 | FEAT-10 | Hasil Analisis + riwayat run + saran kapasitas periode baru |
+| FEAT-11 | Mobile API read-only (Sanctum token, `/api/v1`) untuk aplikasi Android |
 
 ### 2.2 Fase 2 (di luar MVP; tidak boleh dikerjakan sebelum MVP selesai)
 
@@ -86,13 +87,15 @@ PDF Browsershot dan menu Laporan, panel T/S vs Standar, Unit Ready/Overhandle pe
 
 ### 2.3 Tidak dikerjakan sama sekali
 
-Multi-role/RBAC, registrasi publik, reset password via email, integrasi DMS Volvo, input laporan langsung di aplikasi, notifikasi, aplikasi mobile, FastAPI, prediksi time-series, penilaian kinerja individual berbasis AI.
+Multi-role/RBAC, registrasi publik, reset password via email, integrasi DMS Volvo, input laporan langsung di aplikasi, notifikasi, FastAPI, prediksi time-series, penilaian kinerja individual berbasis AI.
+
+**Revisi 2026-12-05 (FEAT-11).** "Aplikasi mobile" dikeluarkan dari daftar ini. Yang dikerjakan adalah **API read-only** di `/api/v1` dengan token Sanctum, agar aplikasi Android dapat menampilkan dashboard, hasil K-Means, profil cluster, rekomendasi kapasitas, anomali, dan riwayat run. Aksi tulis — impor Excel, menjalankan K-Means, edit VST manual, dan ubah asumsi kontrak — **tetap hanya di panel web** karena memerlukan unggah berkas, antrean worker, dan jejak audit. Aplikasi Android-nya sendiri belum dikerjakan; rinciannya di `docs/features/FEAT-11-mobile-api.md`.
 
 ### 2.4 Pemetaan mata kuliah
 
 | Mata kuliah | Bukti di sistem |
 |---|---|
-| Pengembangan Sistem Enterprise | Panel Filament 5: 4 Resource, 3 Page custom, 17 Widget. Queue database, audit log, autentikasi, test PHPUnit |
+| Pengembangan Sistem Enterprise | Panel Filament 5: 4 Resource, 3 Page custom, 17 Widget. Queue database, audit log, autentikasi, test PHPUnit, API read-only Sanctum untuk klien mobile |
 | Kecerdasan Buatan | `ai/kmeans_cluster.py` (scikit-learn K-Means + Silhouette), dipanggil dari `RunClusteringJob`. Pemilihan k, scaler dan centroid disimpan per run, pelabelan deterministik, pytest |
 
 ---
@@ -179,6 +182,8 @@ ImportResource (Create)   Dashboard + Widgets          KMeansClustering (Page)
 | Artificial Intelligence (2) | K-Means Clustering | `App\Filament\Pages\KMeansClustering` | 1 |
 | | Hasil Analisis | `App\Filament\Resources\ClusteringRunResource` (read-only: list = riwayat, view = hasil) | 2 |
 | Laporan (3) | — | Fase 2, tidak didaftarkan | — |
+
+Di luar panel: **Mobile API** `/api/v1` (FEAT-11) berupa route API tanpa komponen Filament, hanya baca, autentikasi token Sanctum.
 
 Menu user: Profil (ganti nama/password) dan Logout, keduanya bawaan Filament. Asumsi Kontrak memakai **Page**, bukan Resource, karena `settings` hanya 1 baris. Penyimpangan dari pola "Resource" ini disengaja. Rincian layar setiap item ada di FEAT terkait.
 

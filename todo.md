@@ -136,6 +136,15 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 - [x] `NearestCentroidMatcher` + `SuggestCapacityAction` *(potong #1)*
 - [x] Test AC-10-1..7
 
+## FEAT-11 Mobile API (read-only) — tambahan 2026-12-05 · dependensi: FEAT-01, FEAT-06, FEAT-08, FEAT-10
+
+- [x] Pasang `laravel/sanctum`, migrasi `personal_access_tokens`, `HasApiTokens`, `routes/api.php`, masa berlaku token 7 hari
+- [x] Rate limiter `api` (60/menit) dan `api-login` (5/menit); tanpa `EnforceIdleTimeout`
+- [x] Endpoint `/api/v1`: auth/token, auth/logout, me, dashboard, clustering-runs (list/detail/results), anomalies, settings
+- [x] JSON Resource V1 (enum `{value,label}`, angka integer mentah) + `RunProfilePresenter` dipakai bersama web
+- [x] Test AC-11-1..13
+- [ ] Aplikasi Android (di luar tahap ini)
+
 ## Hari 7 — Penutupan
 
 - [ ] Hapus `[-]` yang masih bisa diselamatkan dengan sisa penyangga
@@ -150,6 +159,7 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 
 | Tanggal | FEAT | Catatan |
 |---|---|---|
+| 2026-12-05 | FEAT-11 | **Ruang lingkup bertambah.** PRD §2.3 semula menyebut "aplikasi mobile" tidak dikerjakan. Atas permintaan pemilik proyek, API read-only `/api/v1` dibangun (Sanctum token, 9 route, 13 AC) sebagai FEAT-11. Aksi tulis tetap di web. Logika profil/rekomendasi dipindah dari `ViewClusteringRun` ke `App\Services\Ai\RunProfilePresenter` agar web dan API memakai sumber yang sama. Aplikasi Android belum dikerjakan. |
 | 2026-12-05 | FEAT-01 | **WAL tidak aktif.** PRD §12.1 (i) menyebut SQLite WAL + busy_timeout 5000, tetapi `AppServiceProvider::boot()` kosong dan `config/database.php` bernilai `null`. Runtime: `journal_mode=delete`, `busy_timeout=60000` (default koneksi). Belum diubah karena menyentuh perilaku DB; cukup untuk 1 pengguna dan 1 worker. Tercatat di README bagian Keterbatasan. |
 | 2026-12-05 | Semua | **Koreksi status dokumen.** activitylog ternyata sudah terpasang (4.12.3, 3 migrasi, `LogsActivity` di `Setting`, diuji di `ContractSettingsTest` dan `VstEditorTest`); Pest tidak ada di `composer.json`; `PeriodBreakdownChart` sudah ada. Checklist disesuaikan. Di PRD §9.3, ID rumus `RSK-01..10` bentrok dengan ID risiko §11.3 dan dikembalikan ke `R-01..10` sesuai kode. |
 | 2026-12-04 | FEAT-01 | AC-01-4 sebelumnya belum terbukti (sesi idle 121 menit masih 200). Ditambahkan `EnforceIdleTimeout` di panel auth; `SessionTimeoutTest` 3/3. Branch `fix/feat-01-idle-timeout`. |
