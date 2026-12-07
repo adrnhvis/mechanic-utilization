@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -49,7 +50,7 @@ class ApiAuthTest extends TestCase
             'device_name' => 'Pixel 7',
         ])->assertCreated();
 
-        $kedaluwarsa = \Carbon\CarbonImmutable::parse($res->json('expires_at'));
+        $kedaluwarsa = CarbonImmutable::parse($res->json('expires_at'));
         $this->assertTrue($kedaluwarsa->between(now()->addDays(6), now()->addDays(8)));
     }
 
@@ -83,6 +84,19 @@ class ApiAuthTest extends TestCase
 
         $this->app['auth']->forgetGuards();
         $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
+    }
+
+    public function test_ac_11_4b_token_yang_dicabut_membalas_401_json_bukan_redirect(): void
+    {
+        $user = $this->pengguna();
+        $token = $user->createToken('Pixel 7')->plainTextToken;
+        $user->tokens()->delete();
+
+        // Tanpa header Accept, seperti klien OkHttp di Android: harus tetap 401, bukan redirect.
+        $this->withToken($token)
+            ->get('/api/v1/me')
+            ->assertUnauthorized()
+            ->assertJson(['message' => 'Unauthenticated.']);
     }
 
     public function test_ac_11_5_me_mengembalikan_pengguna_token(): void
