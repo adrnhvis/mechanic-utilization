@@ -39,6 +39,20 @@ class ApiAuthTest extends TestCase
         $this->assertDatabaseCount('personal_access_tokens', 1);
     }
 
+    public function test_ac_11_1b_token_login_punya_masa_berlaku_sesuai_config(): void
+    {
+        $this->pengguna();
+
+        $res = $this->postJson('/api/v1/auth/token', [
+            'email' => 'operator@example.test',
+            'password' => 'rahasia-panjang',
+            'device_name' => 'Pixel 7',
+        ])->assertCreated();
+
+        $kedaluwarsa = \Carbon\CarbonImmutable::parse($res->json('expires_at'));
+        $this->assertTrue($kedaluwarsa->between(now()->addDays(6), now()->addDays(8)));
+    }
+
     public function test_ac_11_2_kata_sandi_salah_ditolak_422(): void
     {
         $this->pengguna();

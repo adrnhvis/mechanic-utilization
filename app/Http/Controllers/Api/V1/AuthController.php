@@ -28,7 +28,12 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'Email atau kata sandi salah.']);
         }
 
-        $token = $user->createToken($data['device_name'], ['read']);
+        $menitBerlaku = config('sanctum.expiration');
+        $token = $user->createToken(
+            $data['device_name'],
+            ['read'],
+            $menitBerlaku ? now()->addMinutes((int) $menitBerlaku) : null,
+        );
 
         return response()->json([
             'token' => $token->plainTextToken,
