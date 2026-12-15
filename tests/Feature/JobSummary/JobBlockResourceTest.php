@@ -103,11 +103,23 @@ class JobBlockResourceTest extends TestCase
             ->assertCanNotSeeTableRecords([$tanggal6]);
     }
 
-    public function test_halaman_view_blok_bisa_dibuka(): void
+    public function test_halaman_view_blok_menampilkan_ringkasan_dan_tidak_error(): void
     {
         $this->actingAs(User::factory()->create());
         $blok = $this->blok('2026-11-05', 'MP', '2026-11-05|S1|MP|A|1');
 
-        $this->get('/admin/job-blocks/'.$blok->id)->assertOk();
+        $this->get('/admin/job-blocks/'.$blok->id)
+            ->assertOk()
+            ->assertSee('Ringkasan Blok')
+            ->assertSee($blok->display_job_id)
+            ->assertSee($blok->job_block_code);
+    }
+
+    public function test_tidak_ada_tombol_create_langsung_di_job_summary(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(ListJobBlocks::class)
+            ->assertActionDoesNotExist('create');
     }
 }

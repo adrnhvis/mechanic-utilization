@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -21,7 +22,7 @@ class SohUserSeeder extends Seeder
 
         User::query()->updateOrCreate(
             ['email' => $email],
-            ['name' => env('SOH_NAME', 'Service Operation Head'), 'password' => Hash::make($password)],
+            ['name' => env('SOH_NAME', 'Service Operation Head'), 'password' => Hash::make($password), 'role' => UserRole::Manager, 'is_active' => true],
         );
     }
 }

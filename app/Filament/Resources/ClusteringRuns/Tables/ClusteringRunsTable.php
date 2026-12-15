@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ClusteringRuns\Tables;
 
 use App\Enums\AnalysisUnit;
+use App\Enums\ClusteringEngine;
 use App\Enums\RunStatus;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
@@ -24,6 +25,11 @@ class ClusteringRunsTable
                     ->label('Rentang')
                     ->state(fn ($record): string => $record->date_from->translatedFormat('j M').' – '.$record->date_to->translatedFormat('j M Y')),
                 TextColumn::make('unit')->label('Unit')->formatStateUsing(fn (AnalysisUnit $state): string => $state->label()),
+                TextColumn::make('engine')
+                    ->label('Mesin')
+                    ->badge()
+                    ->formatStateUsing(fn (ClusteringEngine $state): string => $state === ClusteringEngine::Php ? 'PHP' : 'Python')
+                    ->color(fn (ClusteringEngine $state): string => $state === ClusteringEngine::Php ? 'info' : 'gray'),
                 TextColumn::make('n_points')->label('n')->placeholder('-'),
                 TextColumn::make('selected_k')->label('k')->placeholder('-'),
                 TextColumn::make('silhouette')

@@ -4,12 +4,14 @@ namespace App\Jobs;
 
 use App\Enums\AiErrorCode;
 use App\Enums\AnalysisUnit;
+use App\Enums\ClusteringEngine;
 use App\Enums\RunStatus;
 use App\Models\ClusteringRun;
 use App\Services\Ai\ClusteringRunPersister;
 use App\Services\Ai\DatasetBuilder;
 use App\Services\Ai\KMeansRunner;
 use App\Services\Ai\KMeansRunnerException;
+use App\Services\Ai\PhpKMeansRunner;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -29,7 +31,7 @@ class RunClusteringJob implements ShouldQueue
 
     public function __construct(public int $clusteringRunId) {}
 
-    public function handle(KMeansRunner $runner, DatasetBuilder $builder, ClusteringRunPersister $persister): void
+    public function handle(KMeansRunner $runner, PhpKMeansRunner $phpRunner, DatasetBuilder $builder, ClusteringRunPersister $persister): void
     {
         $run = ClusteringRun::query()->findOrFail($this->clusteringRunId);
         $mulai = microtime(true);
@@ -40,6 +42,7 @@ class RunClusteringJob implements ShouldQueue
             $dari = CarbonImmutable::parse($run->date_from);
             $sampai = CarbonImmutable::parse($run->date_to);
             $dataset = $builder->build($dari, $sampai, (bool) $run->exclude_incomplete);
+            $mesin = $run->engine === ClusteringEngine::Php ? $phpRunner : $runner;
 
             $input = [
                 'schema_version' => '1.0',
@@ -62,7 +65,12 @@ class RunClusteringJob implements ShouldQueue
                 ),
             ];
 
-            $keluaran = $runner->run($input);
+            // Mesin PHP hanya memakai k pilihan pengguna; mesin Python tetap memilih sendiri.
+            if ($run->engine === ClusteringEngine::Php && $run->requested_k !== null) {
+                $input['params']['k_fixed'] = (int) $run->requested_k;
+            }
+
+            $keluaran = $mesin->run($input);
 
             $run->update(['k_max_effective' => $input['params']['k_max'], 'n_points' => count($dataset)]);
 

@@ -7,6 +7,7 @@ use App\Enums\VstSource;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class JobBlock extends Model
 {
@@ -42,6 +43,14 @@ class JobBlock extends Model
     public function workLogs(): HasMany
     {
         return $this->hasMany(WorkLog::class);
+    }
+
+    /**
+     * MO induk blok. work_orders tidak menyimpan job_block_id, jadi dihubungkan lewat mo_number.
+     */
+    public function workOrder(): HasOne
+    {
+        return $this->hasOne(WorkOrder::class, 'mo_number', 'mo_number');
     }
 
     /**

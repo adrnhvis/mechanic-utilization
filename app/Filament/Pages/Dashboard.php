@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Widgets\BillingSummaryTable;
 use App\Filament\Widgets\DataCoverageBanner;
 use App\Filament\Widgets\DataQualityPanel;
+use App\Filament\Widgets\EmployeeOverview;
 use App\Filament\Widgets\EmptyDashboardCard;
 use App\Filament\Widgets\JobEfficiencySummary;
 use App\Filament\Widgets\KpiOverview;
@@ -34,11 +35,13 @@ class Dashboard extends BaseDashboard
     public function getWidgets(): array
     {
         // Empty state global (AC-08-7): periode tanpa data -> hanya kartu kosong, widget lain disembunyikan.
+        // Ringkasan karyawan tetap tampil karena tidak bergantung pada data pekerjaan.
         if (! $this->periodeAdaData()) {
-            return [EmptyDashboardCard::class];
+            return [EmployeeOverview::class, EmptyDashboardCard::class];
         }
 
         return [
+            EmployeeOverview::class,
             DataCoverageBanner::class,
             KpiOverview::class,
             BillingSummaryTable::class,

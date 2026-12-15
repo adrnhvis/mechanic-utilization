@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class WorkLog extends Model
 {
     protected $fillable = [
-        'import_id', 'sheet_name', 'excel_row', 'row_seq', 'work_date', 'period_year', 'period_month',
+        'import_id', 'job_block_id', 'sheet_name', 'excel_row', 'row_seq', 'work_date', 'period_year', 'period_month',
         'iso_year', 'iso_week', 'shift', 'mechanic_id', 'mechanic_raw', 'unit_number', 'mo_number',
         'function_group', 'job_category', 'description', 'remarks', 'vst_raw_minutes', 'start_minute',
         'finish_minute', 'start_at', 'finish_at', 'duration_minutes', 'is_duration_valid', 'carried_fields',

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\JobBlocks;
 use App\Filament\Resources\JobBlocks\Pages\ListJobBlocks;
 use App\Filament\Resources\JobBlocks\Pages\ViewJobBlock;
 use App\Filament\Resources\JobBlocks\Schemas\JobBlockForm;
+use App\Filament\Resources\JobBlocks\Schemas\JobBlockInfolist;
 use App\Filament\Resources\JobBlocks\Tables\JobBlocksTable;
 use App\Models\JobBlock;
 use BackedEnum;
@@ -22,6 +23,11 @@ class JobBlockResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return JobBlockForm::configure($schema);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return JobBlockInfolist::configure($schema);
     }
 
     public static function table(Table $table): Table

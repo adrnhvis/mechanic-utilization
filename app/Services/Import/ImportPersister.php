@@ -111,6 +111,7 @@ final class ImportPersister
             'mechanic_raw' => $log['mechanic_raw'],
             'unit_number' => $log['unit_number'],
             'mo_number' => $log['mo_number'],
+            'function_group' => $log['function_group'] ?? null,
             'job_category' => $log['job_category'],
             'description' => $log['description'],
             'remarks' => $log['remarks'],

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -42,6 +43,8 @@ class CreateSohUser extends Command
             'name' => $name,
             'email' => $email,
             'password' => Hash::make($password),
+            'role' => UserRole::Manager,
+            'is_active' => true,
         ]);
 
         $this->info("Akun SOH {$email} berhasil dibuat.");
