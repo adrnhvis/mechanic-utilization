@@ -185,3 +185,7 @@ Demo end-to-end sintetis 3 bulan (Sep–Nov 2026), rincian di `docs/verifikasi-d
 ---
 
 Dikembangkan untuk PJBL Semester 5 — PT Indo Truck Utama (Volvo), cabang SOH.
+
+
+
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/adrnhvis/mechanic-utilization?utm_source=readme&utm_medium=badge)
