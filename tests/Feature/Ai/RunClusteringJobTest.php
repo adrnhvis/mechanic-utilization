@@ -4,6 +4,7 @@ namespace Tests\Feature\Ai;
 
 use App\Enums\AiErrorCode;
 use App\Enums\AnalysisUnit;
+use App\Enums\ClusteringEngine;
 use App\Enums\RunStatus;
 use App\Jobs\RunClusteringJob;
 use App\Models\ClusteringRun;
@@ -32,33 +33,36 @@ class RunClusteringJobTest extends TestCase
         }
     }
 
-    private function buatRun(string $tanggalAwal = '2026-11-01', string $tanggalAkhir = '2026-11-30'): ClusteringRun
+    private function buatRun(string $tanggalAwal = '2026-11-01', string $tanggalAkhir = '2026-11-30', int $k = 3): ClusteringRun
     {
         return ClusteringRun::query()->create([
             'uuid' => (string) Str::uuid(),
             'user_id' => User::factory()->create()->id,
             'status' => RunStatus::Queued,
             'unit' => AnalysisUnit::Daily,
+            'engine' => ClusteringEngine::Php,
             'date_from' => $tanggalAwal,
             'date_to' => $tanggalAkhir,
             'exclude_incomplete' => true,
             'requested_features' => ['active_mo_count', 'vst_demand_minutes', 'backlog_pending_mo', 'waiting_travel_ratio_bp', 'active_mechanic_count'],
+            'requested_k' => $k,
             'random_state' => 42,
             'n_init' => 10,
             'settings_snapshot' => ['mechanics_per_shift' => 2, 'minutes_per_shift' => 480, 'shifts_per_day' => 3, 'target_utilization_bp' => 8000, 'default_vst_minutes' => 180],
         ]);
     }
 
-    public function test_ac_09_2_run_fake_selesai_dengan_tiga_centroid_berlabel(): void
+    public function test_ac_09_2_run_php_selesai_dengan_tiga_centroid_berlabel(): void
     {
         $this->hari(30);
-        $run = $this->buatRun();
+        $run = $this->buatRun(k: 3);
 
         RunClusteringJob::dispatchSync($run->id);
 
         $run->refresh();
         $this->assertSame(RunStatus::Completed, $run->status);
         $this->assertSame(3, $run->selected_k);
+        $this->assertSame('manual', $run->selection_reason);
         $this->assertCount(3, $run->centroids);
         $this->assertCount(30, $run->results);
         $this->assertSame(['Ringan', 'Normal', 'Puncak'], $run->centroids->sortBy('label_rank')->map(fn ($c) => $c->label->label())->values()->all());

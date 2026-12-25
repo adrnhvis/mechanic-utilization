@@ -2,8 +2,7 @@
     <x-filament::section>
         <p class="text-sm">
             Versi ini memakai mesin PHP (<code>bdelespierre/php-kmeans</code>). Sistem hanya membandingkan
-            kandidat k; nilai k final tetap Anda pilih sendiri. Halaman K-Means lama (Python, k otomatis)
-            tetap tersedia untuk pembanding. Hasil tetap estimasi deskriptif, bukan prediksi pasti.
+            kandidat k; nilai k final tetap Anda pilih sendiri. Hasil tetap estimasi deskriptif, bukan prediksi pasti.
         </p>
     </x-filament::section>
 
