@@ -182,26 +182,29 @@ final class MetricsService
      */
     private function missingDays(array $period): array
     {
-        if ($period['days'] === 0) {
+        $ranges = $this->periods->dateRanges((int) $period['year'], $period['month']);
+        if ($ranges === []) {
             return [];
         }
 
-        $start = $period['start'];
-        $lastCovered = $start->addDays($period['days'] - 1)->toDateString();
+        $mulai = $ranges[0]['start']->toDateString();
+        $akhir = $ranges[count($ranges) - 1]['end']->toDateString();
 
         // Sumber sama dengan PeriodResolver (daily_workloads.has_data), supaya covered dan peringatan konsisten.
         $adaData = DailyWorkload::query()
-            ->whereDate('work_date', '>=', $start->toDateString())
-            ->whereDate('work_date', '<=', $lastCovered)
+            ->whereDate('work_date', '>=', $mulai)
+            ->whereDate('work_date', '<=', $akhir)
             ->where('has_data', true)
-            ->get()
-            ->map(fn (DailyWorkload $d): string => CarbonImmutable::parse($d->work_date)->toDateString())
-            ->all();
+            ->pluck('work_date')
+            ->map(fn ($tanggal): string => CarbonImmutable::parse($tanggal)->toDateString())
+            ->flip();
 
         $hari = [];
-        for ($d = $start; $d->toDateString() <= $lastCovered; $d = $d->addDay()) {
-            if (! in_array($d->toDateString(), $adaData, true)) {
-                $hari[] = $d->toDateString();
+        foreach ($ranges as $range) {
+            for ($d = $range['start']; $d->lte($range['end']); $d = $d->addDay()) {
+                if (! $adaData->has($d->toDateString())) {
+                    $hari[] = $d->toDateString();
+                }
             }
         }
 

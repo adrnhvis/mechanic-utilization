@@ -16,20 +16,21 @@ class DemoKaryawanSeeder extends Seeder
 {
     public const PASSWORD = 'karyawan123';
 
+    /** Daftar kode dan nama karyawan demo yang juga dipakai DemoWorkSeeder. */
+    public const DAFTAR = [
+        ['MP', 'Muhammad Prasetyo'],
+        ['AR', 'Arif Rahman'],
+        ['BS', 'Budi Santoso'],
+        ['DN', 'Dian Nugroho'],
+        ['EW', 'Eko Wibowo'],
+        ['FR', 'Fajar Ramadhan'],
+    ];
+
     public function run(): void
     {
-        $daftar = [
-            ['MP', 'Muhammad Prasetyo'],
-            ['AR', 'Arif Rahman'],
-            ['BS', 'Budi Santoso'],
-            ['DN', 'Dian Nugroho'],
-            ['EW', 'Eko Wibowo'],
-            ['FR', 'Fajar Ramadhan'],
-        ];
-
         $akun = app(EmployeeAccountService::class);
 
-        foreach ($daftar as [$kode, $nama]) {
+        foreach (self::DAFTAR as [$kode, $nama]) {
             $mekanik = Mechanic::query()->updateOrCreate(
                 ['code' => $kode],
                 [

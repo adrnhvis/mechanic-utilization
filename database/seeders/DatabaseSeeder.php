@@ -13,9 +13,12 @@ class DatabaseSeeder extends Seeder
             SohUserSeeder::class,
         ]);
 
-        // Data karyawan contoh hanya untuk pengembangan/demo, bukan data produksi.
+        // Data karyawan dan data kerja contoh hanya untuk pengembangan/demo, bukan data produksi.
         if (app()->environment(['local', 'testing'])) {
-            $this->call(DemoKaryawanSeeder::class);
+            $this->call([
+                DemoKaryawanSeeder::class,
+                DemoWorkSeeder::class,
+            ]);
         }
     }
 }

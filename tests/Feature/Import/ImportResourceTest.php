@@ -29,6 +29,40 @@ class ImportResourceTest extends TestCase
         Storage::fake('local');
     }
 
+    public function test_halaman_detail_import_menampilkan_ringkasan_hasil(): void
+    {
+        $import = Import::query()->create([
+            'user_id' => $this->user->id,
+            'original_filename' => 'daily-report-2026-11.xlsx',
+            'stored_path' => 'imports/2026/11/daily-report-2026-11.xlsx',
+            'file_hash' => str_repeat('c', 64),
+            'period_year' => 2026,
+            'period_month' => 11,
+            'status' => ImportStatus::CompletedWithWarnings,
+            'is_active' => true,
+            'sheets_read' => 30,
+            'rows_read' => 553,
+            'work_logs_created' => 553,
+            'blocks_created' => 276,
+            'anomaly_count' => 86,
+            'warnings' => ['Sheet 20: header tidak ditemukan: Mekanik'],
+            'started_at' => now()->subSeconds(4),
+            'finished_at' => now(),
+            'duration_ms' => 4000,
+        ]);
+
+        $this->get("/admin/imports/{$import->id}")
+            ->assertOk()
+            ->assertSee('Ringkasan Import')
+            ->assertSee('daily-report-2026-11.xlsx')
+            ->assertSee('November 2026')
+            ->assertSee('Selesai dengan peringatan')
+            ->assertSee('Hasil Impor')
+            ->assertSee('276')
+            ->assertSee('Sheet 20: header tidak ditemukan: Mekanik')
+            ->assertSee('Unggah Daily Report');
+    }
+
     public function test_halaman_daftar_import_bisa_dibuka(): void
     {
         $this->get('/admin/imports')->assertOk();

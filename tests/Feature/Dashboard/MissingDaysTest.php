@@ -47,4 +47,39 @@ class MissingDaysTest extends TestCase
         $this->assertSame(['2026-11-03'], $m['missing_days']);
         $this->assertSame(4, $m['days']);
     }
+
+    public function test_hari_tanpa_catatan_full_year_covered_hanya_menghitung_bulan_berimport(): void
+    {
+        $userId = User::factory()->create()->id;
+        $tanpaCatatan = ['2026-09-13', '2026-09-20', '2026-10-13', '2026-10-20', '2026-11-13', '2026-11-20'];
+
+        foreach ([9 => 30, 10 => 31, 11 => 30] as $bulan => $jumlahHari) {
+            Import::query()->create([
+                'user_id' => $userId, 'original_filename' => "m{$bulan}.xlsx", 'stored_path' => "m{$bulan}.xlsx",
+                'file_hash' => str_repeat((string) $bulan, 64), 'period_year' => 2026, 'period_month' => $bulan,
+                'status' => ImportStatus::Completed, 'is_active' => true,
+            ]);
+
+            for ($d = 1; $d <= $jumlahHari; $d++) {
+                $tanggal = sprintf('2026-%02d-%02d', $bulan, $d);
+                DailyWorkload::query()->create([
+                    'work_date' => $tanggal, 'period_year' => 2026, 'period_month' => $bulan,
+                    'iso_year' => 2026, 'iso_week' => 44,
+                    'has_data' => ! in_array($tanggal, $tanpaCatatan, true), 'built_at' => now(),
+                ]);
+            }
+        }
+
+        // Data Januari tanpa import aktif tidak boleh ikut dihitung sebagai covered Full Year.
+        DailyWorkload::query()->create([
+            'work_date' => '2026-01-01', 'period_year' => 2026, 'period_month' => 1,
+            'iso_year' => 2026, 'iso_week' => 1, 'has_data' => true, 'built_at' => now(),
+        ]);
+
+        app(SettingsRepository::class)->current()->update(['day_basis' => 'covered']);
+        $m = app(MetricsService::class)->forPeriod(2026, null);
+
+        $this->assertSame(91, $m['days']);
+        $this->assertSame($tanpaCatatan, $m['missing_days']);
+    }
 }

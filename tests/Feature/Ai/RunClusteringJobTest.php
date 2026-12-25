@@ -80,4 +80,20 @@ class RunClusteringJobTest extends TestCase
         $this->assertSame(AiErrorCode::InsufficientData, $run->error_code);
         $this->assertSame(0, $run->results()->count());
     }
+
+    public function test_run_arsip_python_ditolak_tanpa_diproses_mesin_php(): void
+    {
+        $this->hari(30);
+        $run = $this->buatRun();
+        $run->forceFill(['engine' => ClusteringEngine::Python])->save();
+
+        RunClusteringJob::dispatchSync($run->id);
+
+        $run->refresh();
+        $this->assertSame(RunStatus::Failed, $run->status);
+        $this->assertSame(AiErrorCode::InvalidInput, $run->error_code);
+        $this->assertStringContainsString('Python', (string) $run->error_message);
+        $this->assertSame(0, $run->results()->count());
+        $this->assertNotNull($run->duration_ms);
+    }
 }

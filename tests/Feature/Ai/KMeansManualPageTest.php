@@ -13,6 +13,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -97,6 +98,39 @@ class KMeansManualPageTest extends TestCase
 
         $this->assertSame(0, ClusteringRun::query()->count());
         Queue::assertNothingPushed();
+    }
+
+    public function test_run_antrean_lama_dan_arsip_python_tidak_memblokir_halaman(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->hari();
+
+        $buatRun = fn (ClusteringEngine $engine, RunStatus $status, int $umurMenit): ClusteringRun => tap(ClusteringRun::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'user_id' => User::factory()->create()->id,
+            'status' => $status,
+            'unit' => AnalysisUnit::Daily,
+            'engine' => $engine,
+            'date_from' => '2026-11-01',
+            'date_to' => '2026-11-30',
+            'exclude_incomplete' => true,
+            'requested_features' => ['active_mo_count', 'vst_demand_minutes', 'backlog_pending_mo', 'waiting_travel_ratio_bp', 'active_mechanic_count'],
+            'requested_k' => 2,
+            'random_state' => 42,
+            'n_init' => 5,
+            'settings_snapshot' => ['mechanics_per_shift' => 2, 'minutes_per_shift' => 480, 'shifts_per_day' => 3, 'target_utilization_bp' => 8000, 'default_vst_minutes' => 180],
+        ]), function (ClusteringRun $run) use ($umurMenit): void {
+            $run->forceFill(['created_at' => now()->subMinutes($umurMenit)])->save();
+        });
+
+        $buatRun(ClusteringEngine::Php, RunStatus::Queued, 30);
+        $buatRun(ClusteringEngine::Python, RunStatus::Queued, 1);
+
+        $komponen = Livewire::test(KMeansManual::class);
+        $this->assertFalse($komponen->instance()->sedangBerjalan());
+
+        $buatRun(ClusteringEngine::Php, RunStatus::Queued, 1);
+        $this->assertTrue($komponen->instance()->sedangBerjalan());
     }
 
     public function test_job_mesin_php_menyimpan_k_manual(): void
