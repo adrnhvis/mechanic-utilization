@@ -45,8 +45,8 @@ Bagian ini wajib dipahami dan dijelaskan ke dosen.
 
 | Komponen | Peran | Yang **bukan** perannya |
 |---|---|---|
-| K-Means (scikit-learn) | Mengelompokkan hari/minggu historis menjadi k kelompok beban yang mirip | **Tidak** menghasilkan angka rekomendasi |
-| Silhouette Score | Mengukur kualitas pemisahan cluster dan memilih k | Tidak mengukur akurasi prediksi |
+| K-Means (PHP, `bdelespierre/php-kmeans`) | Mengelompokkan hari historis menjadi k kelompok beban yang mirip | **Tidak** menghasilkan angka rekomendasi |
+| Silhouette Score | Mengukur kualitas pemisahan cluster sebagai bahan perbandingan k | Tidak mengukur akurasi prediksi |
 | `CapacityCalculator` (PHP, rumus deterministik) | Mengubah centroid (satuan asli) menjadi "butuh N mekanik per shift" | Bukan machine learning |
 
 Kalimat baku untuk UI: *"K-Means mengelompokkan pola beban historis; angka kebutuhan mekanik dihitung dengan rumus kapasitas dari profil rata-rata tiap kelompok. Ini estimasi deskriptif, bukan prediksi pasti dan bukan penilaian kinerja resmi."*
@@ -59,7 +59,7 @@ Kalimat baku untuk UI: *"K-Means mengelompokkan pola beban historis; angka kebut
 | G-2 | Golden dataset: Recorded Minutes, Billed, Utilization, dan Efficiency identik dengan hasil hitung tangan | `GoldenDatasetTest` |
 | G-3 | 21 kasus uji keyword lolos 100% (17 kasus inti + 4 kasus negasi) | `KeywordClassifierTest` |
 | G-4 | 0 menit dipotong. Setiap pelanggaran batas shift muncul sebagai `EXCEEDS_MAX_SHIFT_HOURS` | `ShiftLimitTest` |
-| G-5 | Dua run K-Means dengan input dan parameter sama menghasilkan k, silhouette, dan partisi identik | `ClusteringReproducibilityTest` (group python) |
+| G-5 | Dua run K-Means dengan input dan parameter sama menghasilkan k, silhouette, dan partisi identik | `ClusteringReproducibilityTest` (mesin PHP) |
 
 ---
 
@@ -77,13 +77,13 @@ Kalimat baku untuk UI: *"K-Means mengelompokkan pola beban historis; angka kebut
 | FEAT-06 | Anomali Data |
 | FEAT-07 | Asumsi Kontrak + audit (activitylog) |
 | FEAT-08 | Executive Dashboard |
-| FEAT-09 | Halaman K-Means Clustering (form, jalankan, status) + jembatan Python |
+| FEAT-09 | Halaman K-Means Clustering (form, perbandingan k, pilih k manual, status) dengan mesin PHP |
 | FEAT-10 | Hasil Analisis + riwayat run + saran kapasitas periode baru |
 | FEAT-11 | Mobile API read-only (Sanctum token, `/api/v1`) untuk aplikasi Android |
 
 ### 2.2 Fase 2 (di luar MVP; tidak boleh dikerjakan sebelum MVP selesai)
 
-PDF Browsershot dan menu Laporan, panel T/S vs Standar, Unit Ready/Overhandle per mekanik, bulk edit/CSV VST, pemecahan mekanik ganda (`MP/AR`), anomali tambahan (DUPLICATE_ROW, OVERLAPPING_SESSIONS, DATE_SHEET_MISMATCH, MULTI_UNIT_MO, INVALID_VST, dll.), lembur lintas tengah malam di luar shift S3, fallback K-Means PHP, MySQL production, kontrak bertanggal efektif.
+PDF Browsershot dan menu Laporan, Unit Ready/Overhandle per mekanik, bulk edit/CSV VST, pemecahan mekanik ganda (`MP/AR`), anomali tambahan (DUPLICATE_ROW, OVERLAPPING_SESSIONS, DATE_SHEET_MISMATCH, MULTI_UNIT_MO, INVALID_VST, dll.), lembur lintas tengah malam di luar shift S3, kolom validasi supervisor T/S pada impor, MySQL production, kontrak bertanggal efektif.
 
 ### 2.3 Tidak dikerjakan sama sekali
 
@@ -95,8 +95,8 @@ Multi-role/RBAC, registrasi publik, reset password via email, integrasi DMS Volv
 
 | Mata kuliah | Bukti di sistem |
 |---|---|
-| Pengembangan Sistem Enterprise | Panel Filament 5: 4 Resource, 3 Page custom, 17 Widget. Queue database, audit log, autentikasi, test PHPUnit, API read-only Sanctum untuk klien mobile |
-| Kecerdasan Buatan | `ai/kmeans_cluster.py` (scikit-learn K-Means + Silhouette), dipanggil dari `RunClusteringJob`. Pemilihan k, scaler dan centroid disimpan per run, pelabelan deterministik, pytest |
+| Pengembangan Sistem Enterprise | Panel Filament 5: 6 Resource, 3 Page custom, 17 Widget. Queue database, audit log, autentikasi, input kerja manual, pengelolaan karyawan/akun, test PHPUnit, API Sanctum v1 (manajer) dan v2 (karyawan) |
+| Kecerdasan Buatan | `PhpKMeansRunner` (K-Means + Silhouette, paket `bdelespierre/php-kmeans`), dipanggil dari `RunClusteringJob`. Pengguna membandingkan kandidat k lalu memilih k; scaler dan centroid disimpan per run; pelabelan deterministik; unit test PHPUnit |
 
 ---
 
@@ -114,7 +114,7 @@ Ada satu jenis pengguna (SOH atau wakilnya) dengan hak akses yang sama.
 | Ganti password | Halaman profil bawaan Filament, diakses dari menu user (bukan sidebar) |
 | Idle timeout | `SESSION_DRIVER=database`, `SESSION_LIFETIME=120`. Sesi dengan remember me tetap mengikuti cookie remember (OQ-06) |
 | Rate limit | 5 percobaan login gagal per menit per email+IP. Mekanisme throttle login Filament 5 **perlu diverifikasi di dokumentasi Filament 5**. Jika batasnya tidak bisa diatur, override halaman Login dan pakai `RateLimiter::tooManyAttempts($key, 5)` |
-| Akses panel | `User implements FilamentUser`, `canAccessPanel()` mengembalikan `true` |
+| Akses panel | `User implements FilamentUser`. Panel `/admin` hanya untuk akun manajer (`role = manager`) yang aktif; akun karyawan (`role = employee`) terikat ke satu mekanik dan hanya memakai API `/api/v2` |
 
 ---
 
@@ -122,7 +122,7 @@ Ada satu jenis pengguna (SOH atau wakilnya) dengan hak akses yang sama.
 
 ### 4.1 Stack
 
-Stack: Laravel 13 (PHP ≥ 8.3), Filament 5 (Livewire 4, Tailwind 4), SQLite (WAL), PhpSpreadsheet, Queue `database`, Python 3.11+ dengan scikit-learn, Pest + pytest, `spatie/laravel-activitylog`, dan widget chart bawaan Filament. Kompatibilitas versi Filament 5 dengan Laravel 13 **perlu diverifikasi di dokumentasi Filament 5** pada hari ke-1 (RSK-01).
+Stack: Laravel 13 (PHP ≥ 8.3), Filament 5 (Livewire 4, Tailwind 4), SQLite, PhpSpreadsheet, Queue `database`, `bdelespierre/php-kmeans` (mesin K-Means PHP, tanpa runtime Python), PHPUnit 12, `spatie/laravel-activitylog`, Laravel Sanctum, dan widget chart bawaan Filament.
 
 ### 4.2 Diagram alur
 
@@ -130,22 +130,22 @@ Stack: Laravel 13 (PHP ≥ 8.3), Filament 5 (Livewire 4, Tailwind 4), SQLite (WA
 Browser (SOH) ── Filament 5 panel /admin (Livewire 4)
    │ upload .xlsx            │ buka dashboard              │ jalankan K-Means
    ▼                         ▼                             ▼
-ImportResource (Create)   Dashboard + Widgets          KMeansClustering (Page)
+ImportResource (Create)   Dashboard + Widgets          KMeansManual (Page)
  ├ validasi .xlsx ≤20MB    └ MetricsService ◄─ cache    ├ validasi form
  ├ simpan private disk        (key berversi)            ├ DatasetBuilder (baca daily_workloads)
  ├ imports(status=queued)                               ├ clustering_runs(status=queued)
  └ dispatch ProcessImportJob                            └ dispatch RunClusteringJob
 ══════════════ queue: tabel `jobs` · 1 worker (php artisan queue:work --tries=2) ══════════════
-[JALUR IMPORT] ProcessImportJob                     [JALUR PYTHON] RunClusteringJob
- 1 WorkbookReader (read filter 01–31 + Mekanik)       1 tulis storage/app/ai/tmp/{uuid}-in.json
- 2 MechanicDictionary (sheet Mekanik)                 2 KMeansRunner::run()  (Python | Fake)
- 3 HeaderLocator (baris 4–8)                            PYTHON_BIN ai/kmeans_cluster.py --input f
- 4 RowResolver (carry-forward 2 level)                  stdout = JSON · stderr = log · timeout 120 s
- 5 ValueParser + DurationCalculator (menit)           3 validasi schema_version + exit code
- 6 KeywordClassifier                                  4 ClusterLabeler + CapacityCalculator (PHP)
-   (semua langkah 1–6 di memori, tanpa DB)            5 DB::transaction: k_scores, centroids, results
- 7 DB::transaction (singkat)                          6 status completed | failed (+error_message)
-   ├ hapus data import aktif lama periode tsb.        7 hapus file tmp
+[JALUR IMPORT] ProcessImportJob                     [JALUR K-MEANS PHP] RunClusteringJob
+ 1 WorkbookReader (read filter 01–31 + Mekanik)       1 PhpKMeansRunner::compare() untuk kandidat k
+ 2 MechanicDictionary (sheet Mekanik)                 2 pengguna memilih k manual di halaman web
+ 3 HeaderLocator (baris 4–8)                           3 PhpKMeansRunner::run() (PHP, tanpa proses luar)
+ 4 RowResolver (carry-forward 2 level)                 4 validasi skema keluaran
+ 5 ValueParser + DurationCalculator (menit)           5 ClusterLabeler + CapacityCalculator (PHP)
+ 6 KeywordClassifier                                  6 DB::transaction: k_scores, centroids, results
+   (semua langkah 1–6 di memori, tanpa DB)            7 status completed | failed (+error_message)
+ 7 DB::transaction (singkat)
+   ├ hapus data import aktif lama periode tsb.
    ├ bulk insert work_logs (chunk 500)
    ├ JobBlockBuilder → job_blocks (+ pulihkan VST manual)
    ├ WorkOrderAggregator → work_orders
@@ -154,16 +154,16 @@ ImportResource (Create)   Dashboard + Widgets          KMeansClustering (Page)
  8 DailyWorkloadBuilder → daily_workloads (rebuild penuh, transaksi terpisah)
  9 status completed / completed_with_warnings · naikkan versi cache
                          ▼
- SQLite (database/database.sqlite, WAL)
+ SQLite (database/database.sqlite)
 ```
 
 ### 4.3 Prinsip
 
 | ID | Prinsip |
 |---|---|
-| AP-1 | `app/Services/**` berisi PHP murni (tanpa Filament/Livewire). Semua angka dihitung di sini dan diuji dengan Pest unit test |
+| AP-1 | `app/Services/**` berisi PHP murni (tanpa Filament/Livewire). Semua angka dihitung di sini dan diuji dengan unit test PHPUnit |
 | AP-2 | Durasi dan VST disimpan dalam **menit (INTEGER)**, uang dalam **rupiah (INTEGER)**, rasio dalam **basis point (INTEGER, 10000 = 100%)**. Konversi ke jam/persen hanya di lapisan tampilan |
-| AP-3 | Python tidak membaca atau menulis DB. Laravel menyiapkan matriks, Python melakukan clustering, Laravel memberi label dan menghitung kapasitas |
+| AP-3 | Mesin clustering hanya menerima matriks dan parameter lalu mengembalikan skor/centroid/label. Laravel yang menyimpan ke DB, memberi label, dan menghitung kapasitas |
 | AP-4 | Tidak memakai fungsi SQL khusus MySQL maupun query ke dalam JSON. Kolom bantu (`period_year`, `period_month`, `iso_year`, `iso_week`) diisi oleh PHP |
 | AP-5 | Enum disimpan sebagai `string` dan dipetakan ke PHP Backed Enum. JSON disimpan sebagai `text` dengan cast `array` |
 | AP-6 | Cache memakai key berversi `metrics:v{n}:{scope}`, dengan `n` = kolom `settings.metrics_version` (dibaca via `SettingsRepository`, dinaikkan `MetricsCache::bump()`). Tidak memakai `Cache::tags` |
@@ -175,15 +175,17 @@ ImportResource (Create)   Dashboard + Widgets          KMeansClustering (Page)
 | Grup (sort) | Item (label UI) | Komponen / class | Sort |
 |---|---|---|---|
 | — | Executive Dashboard | `App\Filament\Pages\Dashboard` | 1 |
-| Data Management (1) | Import Excel | `App\Filament\Resources\ImportResource` | 1 |
+| Data Management (1) | Karyawan | `App\Filament\Resources\MechanicResource` | 1 |
+| | Input Kerja | `App\Filament\Resources\WorkLogResource` | 2 |
+| | Import Excel | `App\Filament\Resources\ImportResource` | 1 (urut grup sesuai konfigurasi resource) |
 | | Job Summary | `App\Filament\Resources\JobBlockResource` | 2 |
 | | Anomali Data | `App\Filament\Resources\AnomalyResource` | 3 |
 | | Asumsi Kontrak | `App\Filament\Pages\ContractSettings` (Page form untuk 1 baris `settings`) | 4 |
-| Artificial Intelligence (2) | K-Means Clustering | `App\Filament\Pages\KMeansClustering` | 1 |
+| Artificial Intelligence (2) | K-Means Clustering | `App\Filament\Pages\KMeansManual` | 1 |
 | | Hasil Analisis | `App\Filament\Resources\ClusteringRunResource` (read-only: list = riwayat, view = hasil) | 2 |
 | Laporan (3) | — | Fase 2, tidak didaftarkan | — |
 
-Di luar panel: **Mobile API** `/api/v1` (FEAT-11) berupa route API tanpa komponen Filament, hanya baca, autentikasi token Sanctum.
+Di luar panel: **Mobile API** `/api/v1` (manajer, read-only) dan `/api/v2` (karyawan, data kerja milik sendiri) berupa route API tanpa komponen Filament, autentikasi token Sanctum. Rincian API di `docs/features/FEAT-11-mobile-api.md` dan `routes/api.php`.
 
 Menu user: Profil (ganti nama/password) dan Logout, keduanya bawaan Filament. Asumsi Kontrak memakai **Page**, bukan Resource, karena `settings` hanya 1 baris. Penyimpangan dari pola "Resource" ini disengaja. Rincian layar setiap item ada di FEAT terkait.
 
@@ -375,7 +377,7 @@ Index: (work_date, mechanic_id), (work_date, shift, mechanic_id, seq), (period_y
 | settings_snapshot | text (array) | {mechanics_per_shift, minutes_per_shift, shifts_per_day, target_utilization_bp, default_vst_minutes} |
 | scaler_mean, scaler_scale | text nullable (array) | Urut sesuai `used_features` |
 | warnings | text nullable (array) | |
-| schema_version, script_version, sklearn_version | string(20) nullable | |
+| schema_version, script_version, sklearn_version | string(20) nullable | metadata kontrak keluaran mesin (`sklearn_version` diisi string versi paket, mis. `php-kmeans 2.2`) |
 | error_code | string(30) nullable | §9.5 |
 | error_message | text nullable | stderr, maksimal 10.000 karakter |
 | exit_code | integer nullable | |
@@ -389,7 +391,7 @@ Index: (work_date, mechanic_id), (work_date, shift, mechanic_id, seq), (period_y
 | Kolom | Tipe | Keterangan |
 |---|---|---|
 | clustering_run_id | foreignId cascadeOnDelete | |
-| cluster_index | unsignedInteger | Indeks scikit-learn (internal, tidak ditampilkan) |
+| cluster_index | unsignedInteger | Indeks cluster internal mesin (tidak ditampilkan) |
 | label_rank | unsignedInteger | 1 = beban terendah |
 | label | string(20) | `ClusterLabel` |
 | member_count | unsignedInteger | |
@@ -758,12 +760,14 @@ Keduanya tetap disimpan dan dipakai untuk penanda tersensor. Skrip mengeluarkan 
 
 ```text
 K_max = min(5, n − 1)
-for k in 2..K_max: KMeans(n_clusters=k, n_init=10, random_state=42, max_iter=300) → silhouette_score(X, labels)
-best = max s ; selected_k = min{k : best − s[k] ≤ 0,02}       # skor mirip → k terkecil
-quality_flag = s[selected_k] < 0,25 ? "weak" : "ok"            # weak → banner "Struktur cluster lemah"
+for k in 2..K_max: KMeans(k, n_init, random_state=42, max_iter=300) → silhouette & inertia   # compare()
+pengguna memilih k manual → run final dengan params.k_fixed = k pilihan
+selected_k = k_fixed                                                        # selection_reason = manual
+quality_flag = s[selected_k] < 0,25 ? "weak" : "ok"
+# fallback tanpa k_fixed: pilih silhouette tertinggi; skor mirip (≤ 0,02) → k terkecil
 ```
 
-Contoh: s = {2: 0,48, 3: 0,57, 4: 0,56, 5: 0,41} → kandidat {3, 4} → k = 3 (`max_silhouette`). Jika s(2) = 0,56 → k = 2 (`tie_smaller_k`).
+Halaman `KMeansManual` menampilkan tabel perbandingan k (silhouette + inersia); pengguna memilih k sendiri. Contoh: s = {2: 0,48, 3: 0,57, 4: 0,56, 5: 0,41}; jika pengguna memilih k = 4 maka run final memakai k = 4.
 
 ### 9.6 Syarat minimum dan galat
 
@@ -771,13 +775,13 @@ Contoh: s = {2: 0,48, 3: 0,57, 4: 0,56, 5: 0,41} → kandidat {3, 4} → k = 3 (
 |---|---|---|
 | `INSUFFICIENT_DATA` | harian n < 20, mingguan n < 8 | "Data tidak cukup: {n} {hari/minggu} valid pada {dari}–{sampai}; minimal {20/8}. Perluas rentang atau impor bulan lain." |
 | `ZERO_VARIANCE` | Fitur tersisa < 2 | "Fitur {daftar} bernilai konstan sehingga tidak dapat dikelompokkan." |
-| `ENVIRONMENT` | Python atau paket tidak tersedia | "Lingkungan Python belum siap. Jalankan php artisan ai:check." |
-| `TIMEOUT` | Lebih dari 120 detik | "Analisis melebihi batas waktu 120 detik." |
-| `BAD_OUTPUT` | JSON tidak valid atau `schema_version` ≠ 1.0 | "Hasil skrip tidak dapat dibaca." |
-| `INVALID_INPUT` | Exit code 3 | "Galat input skrip: {message}" |
-| `UNEXPECTED` | Exit code lain | "Terjadi galat tak terduga. Detail tersimpan di riwayat run." |
+| `ENVIRONMENT` | Mesin K-Means tidak siap | "Mesin K-Means tidak siap. Periksa instalasi paket php-kmeans." |
+| `TIMEOUT` | Melebihi batas waktu proses | "Analisis melebihi batas waktu 120 detik." |
+| `BAD_OUTPUT` | Keluaran tidak valid atau `schema_version` ≠ 1.0 | "Hasil analisis tidak dapat dibaca." |
+| `INVALID_INPUT` | Input tidak valid | "Input analisis tidak valid." |
+| `UNEXPECTED` | Galat lain | "Terjadi galat tak terduga. Detail tersimpan di riwayat run." |
 
-Pemeriksaan n dilakukan di PHP sebelum dispatch dan diulang di Python. Silhouette secara matematis butuh 2 ≤ k ≤ n − 1; ambang 20 dipilih agar setiap cluster punya cukup anggota untuk ditafsirkan.
+Pemeriksaan n dilakukan di PHP sebelum dispatch dan diulang di mesin K-Means. Silhouette secara matematis butuh 2 ≤ k ≤ n − 1; ambang 20 dipilih agar setiap cluster punya cukup anggota untuk ditafsirkan.
 
 ### 9.7 Pelabelan, saran periode baru, dan kontrak I/O
 
@@ -790,7 +794,7 @@ Pemeriksaan n dilakukan di PHP sebelum dispatch dan diulang di Python. Silhouett
 | 4 | Ringan, Normal, Tinggi, Puncak |
 | 5 | Sangat Ringan, Ringan, Normal, Tinggi, Puncak |
 
-Nomor cluster scikit-learn tidak ditampilkan dan tidak di-assert di test. Pengurutan memakai `vst_demand_minutes` raw dari `daily_workloads`, meskipun F2 dinonaktifkan dari clustering.
+Nomor cluster internal mesin tidak ditampilkan dan tidak di-assert di test. Pengurutan memakai `vst_demand_minutes` raw dari `daily_workloads`, meskipun F2 dinonaktifkan dari clustering.
 
 **Saran periode baru** (`NearestCentroidMatcher`, PHP):
 
@@ -803,10 +807,9 @@ tampil: label c*, mechanics_per_shift_needed c*, gap_vs_contract c*,
         peringatan "di luar jangkauan historis" jika jarak > max_member_distance c*
 ```
 
-**Kontrak I/O** (`schema_version = "1.0"`). Python dipanggil sebagai `PYTHON_BIN ai/kmeans_cluster.py --input <path>`.
+**Kontrak I/O** (`schema_version = "1.0"`). Mesin K-Means berjalan di dalam proses PHP (`PhpKMeansRunner`), menerima array input yang sama dan mengembalikan array keluaran berskema sama; tidak ada proses eksternal.
 
-- stdout hanya berisi 1 objek JSON; log ditulis ke stderr.
-- Exit code: 0 = sukses, 3 = `INVALID_INPUT`, 4 = galat domain (`INSUFFICIENT_DATA`/`ZERO_VARIANCE`), 1 = tak terduga.
+- Galat dilempar sebagai `KMeansRunnerException` dengan `AiErrorCode` (`INVALID_INPUT`, `INSUFFICIENT_DATA`, `ZERO_VARIANCE`, dst.).
 
 Input:
 
@@ -823,7 +826,7 @@ Input:
 Output sukses (`labels` dipersingkat; berlaku `raw = scaled × scale + mean`, contoh 1,24 × 708 + 2.004 = 2.881,9 ≈ 2.880):
 
 ```json
-{"schema_version":"1.0","status":"ok","script_version":"1.0.0","sklearn_version":"1.5.2",
+{"schema_version":"1.0","status":"ok","script_version":"2.0.0","sklearn_version":"php-kmeans 2.2",
  "n_points":30,"used_features":["active_mo_count","vst_demand_minutes","backlog_pending_mo",
  "waiting_travel_ratio_bp","active_mechanic_count"],"dropped_features":[],
  "scaler":{"mean":[9.1,2004,4.6,1150,5.6],"scale":[3.2,708,2.9,420,0.9]},
@@ -844,17 +847,12 @@ Output galat (exit 4):
  "message":"n_points=12 < min_points=20","details":{"n_points":12,"min_points":20}}
 ```
 
-**Interface:**
+**Implementasi saat ini:**
 
-```php
-interface KMeansRunner { public function run(ClusteringInput $input): ClusteringOutput; } // throws KMeansRunnerException
-```
-
-- `PythonKMeansRunner`: Symfony Process, `config('ai.python_bin')`, timeout `config('ai.timeout')`.
-- `FakeKMeansRunner`: tanpa Python. Mengurutkan titik menurut `vst_demand_minutes`, membaginya menjadi 3 kelompok sama besar (jika n ≥ 6) dengan silhouette tetap 0,60, atau mengembalikan output yang disuntikkan test.
-- Binding diatur oleh `AI_RUNNER=python|fake` (phpunit.xml memakai `fake`).
-- `.env`: `PYTHON_BIN`, `AI_RUNNER`, `AI_TIMEOUT=120`, `AI_KEEP_TMP=false`.
-- `requirements.txt` mengunci versi (numpy, scikit-learn, pytest). Kombinasi versi **perlu diverifikasi di dokumentasi resmi scikit-learn** lalu dikunci di Hari 6.
+- `PhpKMeansRunner`: mesin PHP memakai `bdelespierre/php-kmeans`; `compare()` mengembalikan perbandingan kandidat k, `run()` menjalankan k final (`params.k_fixed` untuk pilihan manual). Standarisasi z-score, fitur konstan dibuang, inisialisasi k-means++ diulang (`n_init`) dengan seed tetap, Silhouette dihitung di PHP.
+- `RunClusteringJob`: memanggil `PhpKMeansRunner`, memvalidasi skema keluaran, lalu `ClusteringRunPersister` menyimpan hasil dalam satu transaksi.
+- `ClusteringRun.engine`: `php` untuk mesin aktif; nilai `python` dipertahankan hanya sebagai penanda arsip run lama.
+- Tidak ada runtime Python, `requirements.txt`, atau `ai:check` yang dibutuhkan aplikasi.
 
 ### 9.8 Bias data tersensor (keterbatasan resmi)
 
@@ -886,7 +884,7 @@ Banner tetap di halaman K-Means Clustering, Hasil Analisis, dan kartu Dashboard:
 | NFR-07 | Keamanan aplikasi | Semua halaman di balik auth, CSRF bawaan, password bcrypt, `.env` tidak di-commit |
 | NFR-08 | Backup | `php artisan app:backup` menyalin `database/database.sqlite` ke `storage/app/backups/{Ymd-His}.sqlite` dengan `VACUUM INTO`; dijalankan manual sebelum re-import |
 | NFR-09 | Audit | Perubahan settings, VST manual, VST manual yang hilang saat re-import, dan run AI tercatat di `activity_log` |
-| NFR-10 | Kualitas kode | `vendor/bin/pint --test` bersih; `php artisan test` hijau; `pytest ai/tests` hijau |
+| NFR-10 | Kualitas kode | `vendor/bin/pint --format agent` bersih; `php artisan test` hijau |
 
 ---
 
@@ -896,10 +894,8 @@ Banner tetap di halaman K-Means Clustering, Hasil Analisis, dan kartu Dashboard:
 
 | Lapisan | Alat | Isi |
 |---|---|---|
-| Unit | Pest | ValueParser (waktu TP-01..12, angka), DurationCalculator (§7.5), HeaderLocator, RowResolver (carry-forward), KeywordClassifier (21 kasus), WorkOrderStatusResolver, JobBlockBuilder, MetricsService (R-01..R-20 dengan contoh baku), CapacityCalculator (R-21..R-25), ClusterLabeler, NearestCentroidMatcher |
-| Feature | Pest + SQLite in-memory | Import golden `.xlsx` end-to-end, re-import atomik (exception → data lama utuh), preservasi VST manual, anomali 7 kode, Filament page render (`livewire()` test), auth (register 404, throttle), RunClusteringJob dengan Fake |
-| Integrasi Python | Pest `->group('python')` | 2 test yang memanggil Python asli; otomatis skip jika `ai:check` gagal |
-| Python | pytest | Blob sintetis, tie-break, std 0, insufficient, schema output |
+| Unit | PHPUnit | ValueParser (waktu TP-01..12, angka), DurationCalculator (§7.5), HeaderLocator, RowResolver (carry-forward), KeywordClassifier (21 kasus), WorkOrderStatusResolver, JobBlockBuilder, MetricsService (R-01..R-20 dengan contoh baku), CapacityCalculator (R-21..R-25), ClusterLabeler, NearestCentroidMatcher, PhpKMeansRunner |
+| Feature | PHPUnit + SQLite in-memory | Import golden `.xlsx` end-to-end, re-import atomik (exception → data lama utuh), preservasi VST manual, anomali 7 kode, Filament page render (`livewire()` test), auth (register 404, throttle), RunClusteringJob dengan mesin PHP, dashboard widget, akun karyawan, API v1/v2 |
 | Manual | Browser | Checklist per FEAT (engineering.md) |
 
 **Aturan test AI:** dilarang meng-assert nomor `cluster_index`. Yang di-assert adalah sifat hasil:
@@ -932,7 +928,7 @@ Banner tetap di halaman K-Means Clustering, Hasil Analisis, dan kartu Dashboard:
 | RSK-01 | Filament 5 / Livewire 4 belum kompatibel dengan Laravel 13 atau API berbeda dari asumsi | Blok total | Hari 1 jam pertama: `composer require filament/filament:"^5.0"` dan buat panel. Nama API yang ditandai "perlu diverifikasi" dicek di dokumentasi |
 | RSK-02 | Struktur Daily Report riil berbeda dari AS-01 | Parser salah | Header berbasis alias; uji ke file riil begitu tersedia (OQ-02) |
 | RSK-03 | SQLite `database is locked` | Import gagal | NFR-05 |
-| RSK-04 | Python/venv tidak tersedia di mesin demo | Modul AI mati | `ai:check`; FakeRunner untuk test; demo memakai venv yang sudah disiapkan |
+| RSK-04 | Mesin K-Means PHP bermasalah pada data tertentu (cluster kosong, konvergensi lambat) | Hasil gagal atau tidak stabil | `PhpKMeansRunner` menangani cluster kosong, membatasi iterasi, multi-init deterministik; test regresi unit/feature |
 | RSK-05 | Tenggat 1 minggu terlampaui | Fitur hilang | Urutan potong di todo.md |
 | RSK-06 | VST default menggelembungkan Efficiency | Angka menyesatkan | R-11 + badge |
 | RSK-07 | Data sintetis membuat cluster terlalu "rapi" | Klaim AI berlebihan | Banner §9.9; sebut di laporan |

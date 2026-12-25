@@ -31,23 +31,10 @@ class JobEfficiencySummary extends Widget
             ['Jam aktual blok', Format::hours($m['actual_block_minutes'], 'jam')],
             ['Overall Efficiency', Format::percent($m['efficiency_bp'])],
             ['VST dari Default', Format::percent($m['default_vst_share_bp'])],
-            ['MO aktif', (string) $m['active_mo_count']],
-            ['MO Done / Pending (per '.$m['period']['end']->format('j M').')', $m['mo_done'].' / '.$m['mo_pending']],
-            ['Rata-rata MO selesai per hari', $m['done_per_day'] === null ? '-' : number_format($m['done_per_day'], 2, ',', '.')],
-            ['Rata-rata jam per MO', Format::hours($m['avg_minutes_per_mo'], 'jam')],
         ];
-
-        $pending = $m['mo_pending_breakdown'];
 
         return [
             'baris' => $baris,
-            'pending' => [
-                'Waiting Part' => $pending['waiting_part'],
-                'Move Job' => $pending['move_job'],
-                'Hand Over' => $pending['hand_over'],
-                'Belum Ada Status' => $pending['no_keyword'],
-            ],
-            'catatan' => 'Panel T/S vs Standar tersedia di Fase 2.',
         ];
     }
 }

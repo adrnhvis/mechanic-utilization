@@ -12,10 +12,10 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 | 3 | Blok, status, anomali, daily_workloads + UI import | FEAT-03 (job + UI), FEAT-04 | 10 | Upload golden → `completed_with_warnings`; `daily_workloads` 30 baris |
 | 4 | Job Summary + Asumsi Kontrak + Anomali | FEAT-05, FEAT-07, FEAT-06 | 11 | Tiga halaman jalan; edit VST tercatat di audit |
 | 5 | Dashboard | FEAT-08 | 9 | Semua komponen inti; angka sesuai contoh baku PRD §9.1 |
-| 6 | K-Means + Hasil Analisis | FEAT-09, FEAT-10 | 16 → 10 setelah potong | Run end-to-end dengan Python asli; halaman hasil lengkap |
+| 6 | K-Means + Hasil Analisis | FEAT-09, FEAT-10 | 16 → 10 setelah potong | Run end-to-end dengan mesin PHP; halaman hasil lengkap |
 | 7 | Test, perbaikan, laporan | semua | 6 + penyangga | Test suite hijau, demo 3 bulan sintetis, laporan PJBL |
 
-> Hari 6 padat (FEAT-09 9 jam + FEAT-10 7 jam = 16 jam). Rencananya: skrip Python + pytest (FEAT-09, 3 jam) dikerjakan **Hari 5 malam atau di sela waktu** jika Dashboard selesai lebih cepat. Jika tidak sempat, terapkan potongan #1 dan #3 lebih awal.
+> Hari 6 padat (FEAT-09 9 jam + FEAT-10 7 jam = 16 jam). Mesin K-Means akhirnya diimplementasikan di PHP (`PhpKMeansRunner`, paket `bdelespierre/php-kmeans`) dengan pemilihan k manual; tidak ada skrip Python maupun pytest.
 
 ## Urutan POTONG bila terlambat
 
@@ -31,7 +31,7 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 ## FEAT-01 Setup + Auth + Settings — Hari 1 · 5 jam · dependensi: —
 
 - [x] `composer require filament/filament:"^5.0"`; buat panel `admin`; verifikasi kompatibilitas Laravel 13 (RSK-01)
-- [-] Pasang Pest + plugin Laravel/Livewire (dipotong: tidak kompatibel, lihat Catatan 2026-12-02; memakai PHPUnit). `phpunit.xml` (`:memory:`, `AI_RUNNER=fake`, `QUEUE_CONNECTION=sync`) tetap dipakai
+- [-] Pasang Pest + plugin Laravel/Livewire (dipotong: tidak kompatibel, lihat Catatan 2026-12-02; memakai PHPUnit). `phpunit.xml` (`:memory:`, `QUEUE_CONNECTION=sync`) tetap dipakai
 - [x] Pasang PhpSpreadsheet, spatie/laravel-activitylog (publish + migrate)
 - [-] `.env` SQLite + session/queue/cache database sudah. PRAGMA WAL/busy_timeout di `AppServiceProvider` **belum** (lihat Catatan 2026-12-05)
 - [x] Migration + model `settings`; `SettingsRepository`, `MetricsCache`; enum `DayBasis`
@@ -98,33 +98,27 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 
 ## FEAT-08 Executive Dashboard — Hari 5 · 9 jam · dependensi: FEAT-04, FEAT-07
 
-- [x] `Period`, `PeriodResolver` (covered/calendar, Full Year; W1–W5 belum)
-- [x] `MetricsService` + kalkulator + unit test contoh baku (R-01..R-20 inti; DTO belum)
-- [x] Page `Dashboard` + filter Tahun/Bulan (empty state global belum)
-- [x] `KpiOverview` (banner dan billing belum)
-- [x] `JobEfficiencySummary`, `WorkOrderStatusChart`
+- [x] `Period`, `PeriodResolver` (covered/calendar, Full Year; W1–W5)
+- [x] `MetricsService` + kalkulator + unit test contoh baku (R-01..R-20 inti)
+- [x] Page `Dashboard` + filter Tahun/Bulan + empty state global + pengelompokan bagian
+- [x] `DataCoverageBanner`, `KpiOverview`, `BillingSummaryTable`, `ShiftAnalysisTable`, `WorkOrderSummary`, `JobEfficiencySummary`, `TroubleshootingSummary`
 - [x] `PeriodBreakdownTable` + `PeriodBreakdownChart`
-- [x] `ShiftAnalysisTable` + chart *(potong #4)*
-- [x] `MechanicPerformanceTable` *(potong #4: kolom detail)*
-- [x] `RecordedIdleChart`
+- [x] `MechanicPerformanceTable`
+- [x] `LatestCapacityCard` (empty state + isi run PHP terakhir)
 - [x] `DataQualityPanel`
-- [x] `LatestCapacityCard` (empty state dulu; isi setelah FEAT-09)
-- [x] Test AC-08-1..9
+- [x] Chart duplikat (`RecordedIdleChart`, `WorkOrderStatusChart`, `MonthlyTrendChart`) dihapus; `EmployeeOverview` dipindah keluar Dashboard
+- [x] Test AC-08-1..9 (+ test pengelompokan dan widget baru)
 
 ## FEAT-09 K-Means Clustering — Hari 6 · 9 jam · dependensi: FEAT-04, FEAT-07
 
-- [x] `ai/kmeans_cluster.py` (validasi, scaler, loop k, tie-break, weak, outlier, korelasi, kontrak JSON 1.0)
-- [x] `ai/requirements.txt` versi dikunci (verifikasi dokumentasi scikit-learn)
-- [x] `ai/tests/fixtures/blobs.json` + pytest (9 test)
-- [x] Migration + model `clustering_runs`, `clustering_k_scores`, `clustering_centroids`, `clustering_results`; enum `RunStatus`, `AnalysisUnit`, `ClusterLabel`, `AiErrorCode`, `WorkloadFeature`
-- [x] `config/ai.php` + binding runner
-- [x] `DatasetBuilder` (harian; mingguan *boleh dipotong*)
-- [x] `KMeansRunner`, `PythonKMeansRunner`, `FakeKMeansRunner`, `ClusteringOutput::fromArray`
+- [x] `PhpKMeansRunner` (validasi, z-score, loop k, `compare()`, `run()` dengan `k_fixed`, silhouette PHP, seed tetap, kontrak JSON 1.0) memakai `bdelespierre/php-kmeans`
+- [x] Hapus sisa Python (`ai/kmeans_cluster.py`, `requirements.txt`, `ai:check`, runner Python/fake)
+- [x] Migration + model `clustering_runs`, `clustering_k_scores`, `clustering_centroids`, `clustering_results`; enum `RunStatus`, `AnalysisUnit`, `ClusteringEngine`, `ClusterLabel`, `AiErrorCode`, `WorkloadFeature`
+- [x] `DatasetBuilder` (harian; mingguan belum disediakan di form)
 - [x] `ClusterLabeler`, `CapacityCalculator` (R-21..R-25)
 - [x] `RunClusteringJob` + `ClusteringRunPersister`
-- [x] Command `ai:check`
-- [x] Page `KMeansClustering` (form, helper n, status poll)
-- [x] Test AC-09-1..9 (Fake + group python)
+- [x] Page `KMeansManual` (form, perbandingan k, pilih k manual, status poll)
+- [x] Test AC-09-1..9 (PHPUnit, mesin PHP)
 
 ## FEAT-10 Hasil Analisis — Hari 6 · 7 jam · dependensi: FEAT-09
 
@@ -148,7 +142,7 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 ## Hari 7 — Penutupan
 
 - [ ] Hapus `[-]` yang masih bisa diselamatkan dengan sisa penyangga
-- [x] `php artisan test`, `pytest`, `pint` hijau
+- [x] `php artisan test`, `pint` hijau (Pest/pytest tidak dipakai)
 - [x] Demo end-to-end: generate 3 bulan → import → dashboard → K-Means → hasil (`docs/verifikasi-demo.md`)
 - [x] Ukur NFR-01, NFR-03, NFR-04; catat hasil (`docs/verifikasi-demo.md`; NFR-01 pada 3.000 baris dan NFR-03 untuk 1 tahun belum terukur penuh)
 - [ ] Tangkapan layar setiap halaman untuk laporan
@@ -159,6 +153,7 @@ Total estimasi 64 jam ≈ 7 hari × 9 jam. Hari 7 menyisakan ±4 jam penyangga.
 
 | Tanggal | FEAT | Catatan |
 |---|---|---|
+| 2026-12-25 | Semua | **Perapian dashboard, K-Means PHP, akun mobile opsional, dan pembersihan dokumen.** Dashboard dikelompokkan per bagian; widget/chart duplikat dihapus; ditambah `WorkOrderSummary`, `TroubleshootingSummary`, dan pengaturan `ts_standard_minutes`. Form Karyawan bisa membuat akun mobile opsional (sandi wajib hanya saat toggle aktif). Sisa kode/berkas Python dihapus dari aplikasi (nilai `engine = python` hanya dipertahankan untuk membaca arsip run lama). Workbook rujukan `Utilization Report` tidak diubah; `/admin/imports` tetap membaca Daily Report mentah. |
 | 2026-12-05 | FEAT-11 | **Ruang lingkup bertambah.** PRD §2.3 semula menyebut "aplikasi mobile" tidak dikerjakan. Atas permintaan pemilik proyek, API read-only `/api/v1` dibangun (Sanctum token, 9 route, 13 AC) sebagai FEAT-11. Aksi tulis tetap di web. Logika profil/rekomendasi dipindah dari `ViewClusteringRun` ke `App\Services\Ai\RunProfilePresenter` agar web dan API memakai sumber yang sama. Aplikasi Android belum dikerjakan. |
 | 2026-12-05 | FEAT-01 | **WAL tidak aktif.** PRD §12.1 (i) menyebut SQLite WAL + busy_timeout 5000, tetapi `AppServiceProvider::boot()` kosong dan `config/database.php` bernilai `null`. Runtime: `journal_mode=delete`, `busy_timeout=60000` (default koneksi). Belum diubah karena menyentuh perilaku DB; cukup untuk 1 pengguna dan 1 worker. Tercatat di README bagian Keterbatasan. |
 | 2026-12-05 | Semua | **Koreksi status dokumen.** activitylog ternyata sudah terpasang (4.12.3, 3 migrasi, `LogsActivity` di `Setting`, diuji di `ContractSettingsTest` dan `VstEditorTest`); Pest tidak ada di `composer.json`; `PeriodBreakdownChart` sudah ada. Checklist disesuaikan. Di PRD §9.3, ID rumus `RSK-01..10` bentrok dengan ID risiko §11.3 dan dikembalikan ke `R-01..10` sesuai kode. |

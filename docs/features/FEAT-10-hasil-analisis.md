@@ -39,8 +39,8 @@
 1. **Banner klaim** PRD §9.9. Banner kuning jika `quality_flag = weak`: "Struktur cluster lemah (silhouette {s} < 0,25) — hasil hanya indikatif." Banner merah jika failed: pesan `error_code` + `error_message` di section yang bisa dibuka-tutup.
 
 2. **Ringkasan** (infolist grid 4 kolom):
-   - Rentang, Unit, n titik, Fitur dipakai, Fitur dibuang (std = 0), k terpilih + alasan ("silhouette tertinggi" / "skor mirip, dipilih k terkecil").
-   - Silhouette, Target utilisasi, Snapshot kontrak (M, H, S), versi skrip/sklearn, durasi.
+   - Rentang, Unit, n titik, Fitur dipakai, Fitur dibuang (std = 0), k terpilih + alasan ("dipilih manual oleh SOH" / "silhouette tertinggi" / "skor mirip, dipilih k terkecil").
+   - Silhouette, Target utilisasi, Snapshot kontrak (M, H, S), versi mesin (script_version · paket php-kmeans), durasi.
    - Peringatan korelasi (`warnings`).
 
 3. **SilhouetteByKChart**: sumbu X k = 2..K_max, Y silhouette. Garis putus-putus horizontal di 0,25 (dataset kedua). Titik k terpilih diperbesar (`pointRadius` array). Tooltip "k=3: 0,573".
@@ -93,7 +93,7 @@
 ## e. Aturan bisnis & edge case
 - Run `failed` atau `running`: section 3–8 disembunyikan.
 - `used_features` < 5: scatter hanya menawarkan fitur yang dipakai. Mode B mengisi fitur lain dengan median, hanya jika fitur itu dipakai.
-- Fitur dengan `scaler_scale = 0` tidak mungkin ada, karena sudah dibuang di Python.
+- Fitur dengan `scaler_scale = 0` tidak mungkin ada, karena sudah dibuang saat normalisasi di `PhpKMeansRunner`.
 - Label tidak dibandingkan antar run; tiap run punya pelabelan sendiri.
 
 ## f. File yang dibuat
@@ -106,7 +106,7 @@
 ## g. Acceptance criteria
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC-10-1 | run completed (Fake, 30 hari) | buka View | ringkasan, chart silhouette, scatter, 3 profil, 3 kartu, tabel 30 baris tampil |
+| AC-10-1 | run completed (mesin PHP, 30 hari) | buka View | ringkasan, chart silhouette, scatter, 3 profil, 3 kartu, tabel 30 baris tampil |
 | AC-10-2 | kartu Puncak, need 3.600 menit | tampil | baris langkah hitung persis seperti contoh c.6 |
 | AC-10-3 | run weak | buka | banner kuning |
 | AC-10-4 | input mode B = centroid_raw cluster Puncak | Hitung | cluster Puncak, jarak ≈ 0 |

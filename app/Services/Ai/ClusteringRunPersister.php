@@ -21,7 +21,7 @@ final class ClusteringRunPersister
     ) {}
 
     /**
-     * @param  array<string, mixed>  $keluaran  output skrip (sudah tervalidasi schema 1.0)
+     * @param  array<string, mixed>  $keluaran  keluaran mesin K-Means (sudah tervalidasi schema 1.0)
      * @param  list<array<string, mixed>>  $dataset  titik dari DatasetBuilder, urut sama dengan input
      * @param  array<string, mixed>  $pengaturan  snapshot settings kapasitas
      */

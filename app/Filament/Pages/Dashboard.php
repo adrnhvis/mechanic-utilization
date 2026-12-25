@@ -5,28 +5,29 @@ namespace App\Filament\Pages;
 use App\Filament\Widgets\BillingSummaryTable;
 use App\Filament\Widgets\DataCoverageBanner;
 use App\Filament\Widgets\DataQualityPanel;
-use App\Filament\Widgets\EmployeeOverview;
 use App\Filament\Widgets\EmptyDashboardCard;
 use App\Filament\Widgets\JobEfficiencySummary;
 use App\Filament\Widgets\KpiOverview;
 use App\Filament\Widgets\LatestCapacityCard;
 use App\Filament\Widgets\MechanicPerformanceTable;
-use App\Filament\Widgets\MonthlyTrendChart;
 use App\Filament\Widgets\PeriodBreakdownChart;
 use App\Filament\Widgets\PeriodBreakdownTable;
-use App\Filament\Widgets\RecordedIdleChart;
 use App\Filament\Widgets\ShiftAnalysisTable;
-use App\Filament\Widgets\WorkOrderStatusChart;
+use App\Filament\Widgets\TroubleshootingSummary;
+use App\Filament\Widgets\WorkOrderSummary;
 use App\Models\DailyWorkload;
 use Filament\Forms\Components\Select;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Executive Dashboard (FEAT-08 bagian c, filter header).
  * Filter Tahun dan Bulan. Bulan "Full Year" berarti null. Default: bulan terakhir yang punya import aktif.
+ * Widget dikelompokkan per bagian agar angka ringkasan tidak berulang.
  */
 class Dashboard extends BaseDashboard
 {
@@ -35,27 +36,75 @@ class Dashboard extends BaseDashboard
     public function getWidgets(): array
     {
         // Empty state global (AC-08-7): periode tanpa data -> hanya kartu kosong, widget lain disembunyikan.
-        // Ringkasan karyawan tetap tampil karena tidak bergantung pada data pekerjaan.
         if (! $this->periodeAdaData()) {
-            return [EmployeeOverview::class, EmptyDashboardCard::class];
+            return [EmptyDashboardCard::class];
         }
 
         return [
-            EmployeeOverview::class,
             DataCoverageBanner::class,
             KpiOverview::class,
             BillingSummaryTable::class,
-            JobEfficiencySummary::class,
-            WorkOrderStatusChart::class,
-            RecordedIdleChart::class,
             ShiftAnalysisTable::class,
+            WorkOrderSummary::class,
+            JobEfficiencySummary::class,
+            TroubleshootingSummary::class,
             MechanicPerformanceTable::class,
-            DataQualityPanel::class,
-            LatestCapacityCard::class,
             PeriodBreakdownTable::class,
             PeriodBreakdownChart::class,
-            MonthlyTrendChart::class,
+            LatestCapacityCard::class,
+            DataQualityPanel::class,
         ];
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        if (! $this->periodeAdaData()) {
+            return $schema->components([
+                $this->getFiltersFormContentComponent(),
+                Grid::make(1)->schema(fn (): array => $this->getWidgetsSchemaComponents($this->getWidgets())),
+            ]);
+        }
+
+        return $schema->components([
+            $this->getFiltersFormContentComponent(),
+            Grid::make($this->getColumns())->schema(fn (): array => $this->getWidgetsSchemaComponents([
+                DataCoverageBanner::class,
+                KpiOverview::class,
+            ])),
+            $this->kelompok('Kontrak & Utilisasi', 'Fee, jam kontrak, dan pembagian per shift.', [
+                BillingSummaryTable::class,
+                ShiftAnalysisTable::class,
+            ]),
+            $this->kelompok('Penyelesaian MO', 'Status MO aktif per akhir periode.', [
+                WorkOrderSummary::class,
+            ]),
+            $this->kelompok('Efisiensi & Troubleshooting', 'Perbandingan waktu aktual terhadap standar.', [
+                JobEfficiencySummary::class,
+                TroubleshootingSummary::class,
+            ], 2),
+            $this->kelompok('Analisis Mekanik & Tren Periode', 'Detail per mekanik dan rincian mingguan/bulanan.', [
+                MechanicPerformanceTable::class,
+                PeriodBreakdownTable::class,
+                PeriodBreakdownChart::class,
+            ]),
+            $this->kelompok('Kualitas Data & Kapasitas', 'Anomali impor dan rekomendasi kapasitas terakhir.', [
+                LatestCapacityCard::class,
+                DataQualityPanel::class,
+            ]),
+        ]);
+    }
+
+    /**
+     * @param  list<class-string>  $widgets
+     */
+    private function kelompok(string $heading, string $description, array $widgets, int $columns = 1): Section
+    {
+        return Section::make($heading)
+            ->description($description)
+            ->contained(false)
+            ->schema([
+                Grid::make($columns)->schema(fn (): array => $this->getWidgetsSchemaComponents($widgets)),
+            ]);
     }
 
     protected static ?string $navigationLabel = 'Executive Dashboard';

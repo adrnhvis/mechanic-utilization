@@ -42,6 +42,7 @@ final class SettingsRepository
             'shifts_per_day' => 3,
             'days_per_week' => 7,
             'default_vst_minutes' => 180,
+            'ts_standard_minutes' => 180,
             'target_utilization_bp' => 8000,
             'day_basis' => 'covered',
             'metrics_version' => 1,

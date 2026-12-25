@@ -3,6 +3,8 @@
 namespace Tests\Feature\Employees;
 
 use App\Enums\UserRole;
+use App\Filament\Resources\Mechanics\Pages\CreateMechanic;
+use App\Filament\Resources\Mechanics\Pages\EditMechanic;
 use App\Filament\Resources\Mechanics\Pages\ListMechanics;
 use App\Models\Mechanic;
 use App\Models\User;
@@ -85,6 +87,99 @@ class EmployeeAccountTest extends TestCase
         $service->setActive($user, false);
         $this->assertSame(0, $user->tokens()->count());
         $this->assertFalse($user->refresh()->is_active);
+    }
+
+    public function test_mekanik_nonaktif_tidak_bisa_diberi_akun(): void
+    {
+        $mekanik = $this->mekanik();
+        $mekanik->update(['is_registered' => false]);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        app(EmployeeAccountService::class)->create($mekanik, 'rahasia123');
+    }
+
+    public function test_form_mekanik_bisa_membuat_akun_mobile_opsional(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(CreateMechanic::class)
+            ->fillForm([
+                'code' => 'mj',
+                'name' => 'Mekanik Baru',
+                'is_registered' => true,
+                'buat_akun' => true,
+                'password' => 'rahasia123',
+                'password_confirmation' => 'rahasia123',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $mekanik = Mechanic::query()->where('code', 'MJ')->firstOrFail();
+        $user = $mekanik->user;
+
+        $this->assertNotNull($user, 'Akun mobile harus dibuat saat toggle aktif.');
+        $this->assertSame(UserRole::Employee, $user->role);
+        $this->assertTrue(Hash::check('rahasia123', $user->password));
+    }
+
+    public function test_form_mekanik_tanpa_toggle_tidak_membuat_akun_dan_tidak_wajib_sandi(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(CreateMechanic::class)
+            ->fillForm([
+                'code' => 'mk',
+                'name' => 'Mekanik Tanpa Akun',
+                'is_registered' => true,
+                'buat_akun' => false,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $mekanik = Mechanic::query()->where('code', 'MK')->firstOrFail();
+
+        $this->assertNull($mekanik->user);
+    }
+
+    public function test_form_mekanik_menolak_toggle_akun_untuk_mekanik_nonaktif(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(CreateMechanic::class)
+            ->fillForm([
+                'code' => 'mn',
+                'name' => 'Mekanik Nonaktif',
+                'is_registered' => false,
+                'buat_akun' => true,
+                'password' => 'rahasia123',
+                'password_confirmation' => 'rahasia123',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified('Akun mobile gagal dibuat');
+
+        $mekanik = Mechanic::query()->where('code', 'MN')->firstOrFail();
+
+        $this->assertNull($mekanik->user);
+    }
+
+    public function test_form_edit_mekanik_belum_punya_akun_bisa_membuat_akun(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $mekanik = $this->mekanik('ME');
+
+        Livewire::test(EditMechanic::class, ['record' => $mekanik->id])
+            ->fillForm([
+                'buat_akun' => true,
+                'password' => 'rahasia789',
+                'password_confirmation' => 'rahasia789',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertNotNull($mekanik->refresh()->user);
+        $this->assertTrue(Hash::check('rahasia789', $mekanik->user->password));
     }
 
     public function test_halaman_karyawan_tampil_dengan_ringkasan(): void

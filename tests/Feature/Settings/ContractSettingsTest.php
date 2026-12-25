@@ -26,6 +26,7 @@ class ContractSettingsTest extends TestCase
             'shifts_per_day' => 3,
             'days_per_week' => 7,
             'default_vst_hours' => 3,
+            'ts_standard_hours' => 3,
             'target_utilization_percent' => 80,
             'day_basis' => 'covered',
         ], $ubah);
@@ -96,9 +97,12 @@ class ContractSettingsTest extends TestCase
 
         Livewire::test(ContractSettings::class)
             ->set('data.mechanics_per_shift', 3)
+            ->set('data.ts_standard_hours', 4)
             ->call('save');
 
-        $this->assertSame(3, app(SettingsRepository::class)->current()->mechanics_per_shift);
+        $setting = app(SettingsRepository::class)->current();
+        $this->assertSame(3, $setting->mechanics_per_shift);
+        $this->assertSame(240, $setting->ts_standard_minutes);
     }
 
     public function test_riwayat_perubahan_tampil_di_halaman(): void

@@ -1,13 +1,11 @@
 # Volvo Workshop Dashboard — Mechanic Utilization
 
-Dashboard operasional bengkel truk Volvo (PT Indo Truck Utama, cabang SOH) untuk mengubah Daily Report Excel harian menjadi metrik utilisasi, efisiensi, dan rekomendasi jumlah mekanik. Proyek PJBL dua mata kuliah:
+Dashboard operasional bengkel truk Volvo (PT Indo Truck Utama, cabang SOH) untuk mengubah Daily Report Excel harian dan input kerja manual menjadi metrik utilisasi, efisiensi, status MO, kualitas data, serta rekomendasi jumlah mekanik. Proyek PJBL dua mata kuliah:
 
-- **Pengembangan Sistem Enterprise** — aplikasi web Laravel 13 + Filament 5: impor Excel, parser, dashboard, audit, autentikasi, queue.
-- **Kecerdasan Artifisial** — pengelompokan hari kerja dengan K-Means (PHP) + Silhouette dan pemilihan k manual, lalu rumus kapasitas menghitung kebutuhan mekanik dari profil tiap kelompok.
+- **Pengembangan Sistem Enterprise** — aplikasi web Laravel 13 + Filament 5: impor Excel, input kerja manual, parser, dashboard, audit, autentikasi, antrean, pengelolaan karyawan dan akun mobile.
+- **Kecerdasan Artifisial** — pengelompokan hari kerja dengan K-Means (PHP `bdelespierre/php-kmeans`) + Silhouette dan pemilihan k manual, lalu rumus kapasitas deterministik menghitung kebutuhan mekanik dari profil tiap kelompok.
 
-Dokumen ini adalah titik masuk: cara menjalankan, alur sistem, dan **daftar pertanyaan yang kemungkinan muncul saat sidang beserta cara menjawabnya**. Spesifikasi lengkap ada di `PRD.md`; dokumen pendukung dipetakan di bagian akhir.
-
-> Angka pada dokumen ini diambil dari kode dan diberi rujukan `file:baris` supaya bisa ditunjukkan langsung saat demo.
+Spesifikasi rinci ada di `PRD.md` dan `docs/features/`; ringkasan operasional ada di dokumen ini.
 
 ---
 
@@ -15,53 +13,53 @@ Dokumen ini adalah titik masuk: cara menjalankan, alur sistem, dan **daftar pert
 
 SOH menerima Daily Report Excel tiap hari: satu sheet per tanggal (`01`–`31`), berisi baris pekerjaan per mekanik per shift. Formatnya tidak rapi — header bisa di baris 4–8, mekanik tidak ditulis ulang setelah baris kosong, waktu ditulis macam-macam (pecahan hari Excel, `HH:MM`, `HH.MM`, `HHMM`). Rekap manual lambat dan rawan salah.
 
-Sistem ini mengimpor Excel itu, mem-parsing-nya menjadi `work_logs`, menghitung metrik periodik, dan — sebagai bagian AI — mengelompokkan hari historis menjadi kelompok beban lalu menyarankan jumlah mekanik per shift.
+Sistem ini mengimpor Excel itu (atau menerima input kerja manual), mem-parsing-nya menjadi `work_logs`, menyusun `job_blocks` dan `work_orders`, menghitung metrik periodik, lalu mengelompokkan hari historis menjadi kelompok beban untuk menyarankan jumlah mekanik per shift.
 
-### Pemetaan ke mata kuliah (PRD §2.4)
+### Sumber data Excel
 
-| Mata kuliah | Bukti di sistem |
-|---|---|
-| Pengembangan Sistem Enterprise | Panel Filament 5: 4 Resource, 3 Page custom, 17 Widget. Queue database, audit log (`spatie/laravel-activitylog`), autentikasi, 279 tes PHPUnit. |
-| Kecerdasan Artifisial | `PhpKMeansRunner` (K-Means + Silhouette, paket `bdelespierre/php-kmeans`), dipanggil dari `RunClusteringJob`. Nilai k dipilih pengguna dari tabel perbandingan; scaler dan centroid disimpan per run; pelabelan deterministik; unit test PHPUnit. |
+- **`Import Excel` (`/admin/imports`)** membaca **Daily Report mentah**: sheet bernomor `01`–`31` dan sheet `Mekanik`, kolom A–N. Halaman ini bukan pembaca workbook rekap `Utilization Report`.
+- Workbook `Utilization Report` milik SOH adalah **rujukan tampilan/angka**, bukan file yang diubah atau diunggah aplikasi. Dashboard menyusun angka yang sepadan dari data mentah yang sudah diimpor ditambah asumsi kontrak di menu **Asumsi Kontrak** (misalnya jam kerja, jumlah mekanik, standar troubleshooting, dan `day_basis`).
+- Panel **Troubleshooting vs Standar** membaca `Activity Type` yang mengandung `troubleshoot` dari data impor. Kolom validasi supervisor atas T/S melebihi standar belum tersedia di format impor mentah, sehingga widget menampilkannya sebagai batasan data.
 
 ---
 
-## 2. Pembagian peran AI — WAJIB dipahami (PRD §1.2)
+## 2. Pembagian peran AI
 
-Ini pertanyaan paling mungkin dari penguji KA. Jawaban intinya: **K-Means tidak menghasilkan angka rekomendasi. Angka mekanik dihitung rumus deterministik, bukan machine learning.**
+**K-Means tidak menghasilkan angka rekomendasi.** Angka kebutuhan mekanik dihitung rumus deterministik, bukan machine learning.
 
-| Komponen | Perannya | Yang **bukan** perannya |
+| Komponen | Perannya | Bukan perannya |
 |---|---|---|
-| K-Means (PHP) | Mengelompokkan hari historis menjadi k kelompok beban yang mirip | **Tidak** menghasilkan angka rekomendasi |
-| Silhouette Score | Mengukur kualitas pemisahan cluster sebagai bahan perbandingan k | Tidak mengukur akurasi prediksi |
-| `CapacityCalculator` (PHP, rumus deterministik) | Mengubah centroid (satuan asli) menjadi "butuh N mekanik per shift" | Bukan machine learning |
+| K-Means (PHP) | Mengelompokkan hari historis menjadi k kelompok beban yang mirip | Tidak menghasilkan angka rekomendasi |
+| Silhouette Score & Inersia | Membandingkan kandidat k; pengguna memilih k sendiri | Tidak mengukur akurasi prediksi |
+| `CapacityCalculator` (PHP) | Mengubah centroid (satuan asli) menjadi "butuh N mekanik per shift" | Bukan machine learning |
 
-**Kalimat baku yang tampil di UI:**
+Kalimat baku yang tampil di UI:
 
 > "K-Means mengelompokkan pola beban historis; angka kebutuhan mekanik dihitung dengan rumus kapasitas dari profil rata-rata tiap kelompok. Ini estimasi deskriptif, bukan prediksi pasti dan bukan penilaian kinerja resmi."
 
 ---
 
-## 3. Stack dan versi
+## 3. Stack
 
 | Lapisan | Teknologi |
 |---|---|
-| Bahasa | PHP 8.3.18 |
-| Framework | Laravel 13.44.1, Filament 5.12.4 (Livewire 4) |
+| Bahasa | PHP 8.3 |
+| Framework | Laravel 13, Filament 5 (Livewire 4, Tailwind 4) |
 | Database | SQLite (session, queue, cache juga di database) |
-| Excel | PhpSpreadsheet 5.12.0 |
-| Audit | spatie/laravel-activitylog 4.12.3 |
-| AI | bdelespierre/php-kmeans 2.2 |
-| Uji | PHPUnit 12.5.45 |
+| Excel | PhpSpreadsheet |
+| Audit | spatie/laravel-activitylog |
+| AI / clustering | bdelespierre/php-kmeans 2.2 (mesin PHP, tanpa runtime Python) |
+| API mobile | Laravel Sanctum (v1 manajer, v2 karyawan) |
+| Uji | PHPUnit 12 |
 
 ---
 
 ## 4. Cara menjalankan
 
-Prasyarat: PHP 8.3, Composer. Ringkasan di bawah; tabel troubleshooting lengkap ada di `engineering.md` bagian c.
+Prasyarat: PHP 8.3, Composer. Detail troubleshooting ada di `engineering.md`.
 
 ```bash
-# 1. Dependensi PHP
+# 1. Dependensi
 composer install
 
 # 2. Konfigurasi
@@ -69,99 +67,118 @@ cp .env.example .env
 php artisan key:generate
 
 # 3. Database + akun + settings default
-php artisan migrate --seed          # SohUserSeeder pakai SOH_EMAIL/SOH_PASSWORD di .env
+php artisan migrate --seed          # SohUserSeeder memakai SOH_EMAIL/SOH_PASSWORD di .env
 
 # 4. Jalankan (dua terminal)
 php artisan serve                    # http://127.0.0.1:8000/admin
-php artisan queue:work               # impor Excel & K-Means jalan di queue
+php artisan queue:work               # impor Excel & K-Means berjalan di queue
 
 # 5. Data contoh (opsional)
 php artisan app:generate-daily-report 2026 11 --seed=42
 # lalu impor file hasilnya lewat menu Import Excel
 ```
 
-Login di `/admin`. Tidak ada registrasi; akun dibuat lewat seeder atau `php artisan soh:create-user {email} {name}`.
+Login panel di `/admin`. Tidak ada registrasi publik; akun manajer dibuat lewat seeder atau `php artisan soh:create-user {email} {name}`. Akun karyawan (aplikasi mobile) dibuat dari menu **Karyawan** atau aksi akun di tabel karyawan.
 
 ---
 
 ## 5. Alur sistem
 
-### 5a. Impor Excel → metrik
+### 5a. Impor Excel / input manual → metrik
 
 ```
 Upload .xlsx
-  → ProcessImportJob (tries 2, WithoutOverlapping('import'))
-      → WorkbookReader (filter sheet 01–31 + Mekanik, kolom A–N)
-      → HeaderLocator (cari header baris 4–8)
-      → RowResolver (carry-forward 2 level)
-      → ValueParser + DurationCalculator (waktu → menit; overnight)
-      → KeywordClassifier (status MO: Done / Pending / Waiting-Travel)
-      → ImportPersister (SATU transaksi atomik)
-          → JobBlockBuilder (blok = 1 mekanik × tgl × shift × MO)
-          → WorkOrderStatusResolver (status MO terkini)
-          → AnomalyDetector (7 kode)
-          → DailyWorkloadBuilder.rebuildAll() (1 baris/hari untuk AI)
-      → MetricsCache::bump()  (cache dashboard kedaluwarsa)
+  → ProcessImportJob (queue, WithoutOverlapping)
+      → WorkbookReader (sheet 01–31 + Mekanik, kolom A–N)
+      → HeaderLocator (header baris 4–8; Activity Type → job_category)
+      → RowResolver (carry-forward) + ValueParser + DurationCalculator
+      → KeywordClassifier (status MO, waiting/travel)
+      → ImportPersister (satu transaksi atomik)
+          → JobBlockBuilder → WorkOrderAggregator → AnomalyDetector
+          → DailyWorkloadBuilder (daily_workloads)
+      → MetricsCache::bump()
+
+Input Kerja manual
+  → WorkLog divalidasi, lalu agregat blok/status/anomali/workload dan cache dibangun ulang
+
 Dashboard: MetricsService::forPeriod() — cache berversi 1 jam
 ```
 
-### 5b. K-Means → rekomendasi kapasitas
+### 5b. K-Means PHP → rekomendasi kapasitas
 
 ```
-Halaman K-Means Clustering (pilih rentang, fitur, target utilisasi, bandingkan k)
-  → pilih nilai k sendiri dari tabel perbandingan
-  → RunClusteringJob (queue, tries 1, timeout 180 dtk)
-      → DatasetBuilder (ambil daily_workloads → titik 5 fitur)
-      → PhpKMeansRunner.run()  [kontrak JSON 1.0, k_fixed dari pilihan pengguna]
-      → ClusteringRunPersister (simpan k_scores, centroid, hasil per hari)
+Halaman K-Means Clustering (pilih rentang, fitur, target utilisasi)
+  → Hitung Perbandingan k (inersia + silhouette untuk k kandidat)
+  → pengguna memilih sendiri nilai k
+  → RunClusteringJob (queue)
+      → DatasetBuilder (daily_workloads → titik fitur)
+      → PhpKMeansRunner (z-score, k-means++ multi-init, silhouette, label)
+      → ClusteringRunPersister (k_scores, centroid, hasil per hari)
           → ClusterLabeler (urut centroid → label Ringan..Puncak)
-          → CapacityCalculator (centroid → mekanik/shift)   ← RUMUS, bukan AI
-Halaman Hasil Analisis: silhouette per k, scatter, profil cluster, rekomendasi, saran periode baru
+          → CapacityCalculator (centroid → mekanik/shift)  ← rumus, bukan AI
+Halaman Hasil Analisis: silhouette per k, scatter, profil cluster, rekomendasi, saran kapasitas
 ```
 
-**Pemisahan tegas (prinsip AP-3):** `PhpKMeansRunner` hanya menerima matriks dan parameter, lalu mengembalikan skor k, centroid, dan label. Laravel yang menyimpan ke database, memberi label, dan menghitung kapasitas sendiri.
+**Pemisahan tegas:** `PhpKMeansRunner` hanya menerima matriks dan parameter lalu mengembalikan skor k, centroid, dan label. Laravel yang menyimpan ke database, memberi label, dan menghitung kapasitas.
 
 ---
 
-## 6. Peta fitur (FEAT-01..11)
+## 6. Panel, fitur, dan API
 
-| FEAT | Tujuan singkat | AC | Halaman |
-|---|---|---|---|
-| 01 | Setup, panel `/admin`, login SOH, idle 120 mnt, settings default | 1–7 | - |
-| 02 | Generator Excel sintetis (pola Ringan/Normal/Puncak + kasus kotor) | 1–4 | `app:generate-daily-report` |
-| 03 | Impor + parser Excel lewat queue → `work_logs` | 1–9 | Import Excel |
-| 04 | Blok, status MO, 7 anomali, `daily_workloads` (transaksi) | 1–10 | - |
-| 05 | Job Summary: lihat/filter blok, koreksi VST | 1–6 | Job Block |
-| 06 | Anomali Data: lihat, filter, telusur ke sheet/baris | 1–4 | Anomali Data |
-| 07 | Asumsi Kontrak: ubah parameter + audit perubahan | 1–5 | Asumsi Kontrak |
-| 08 | Executive Dashboard: KPI, shift, mekanik, kualitas data | 1–9 | Executive Dashboard |
-| 09 | K-Means: jalankan di queue, pilih k, label, kapasitas | 1–9 | K-Means Clustering |
-| 10 | Hasil Analisis: chart, profil, riwayat, saran periode baru | 1–7 | Hasil Analisis |
-| 11 | Mobile API read-only `/api/v1` (Sanctum token) untuk aplikasi Android | 1–13 | — (route API) |
+### Panel `/admin`
 
+- **Executive Dashboard** — dikelompokkan per bagian: ringkasan KPI dan cakupan data; Kontrak & Utilisasi (billing, per shift); Penyelesaian MO; Efisiensi & Troubleshooting; Analisis Mekanik & Tren Periode; Kualitas Data & Kapasitas. Empty state global saat periode tidak punya data.
+- **Data Management**: Import Excel, Karyawan (termasuk pembuatan akun mobile opsional), Input Kerja manual, Job Summary (blok pekerjaan + edit VST), Anomali Data, Asumsi Kontrak (termasuk standar jam T/S).
+- **Artificial Intelligence**: K-Means Clustering (pilih k manual), Hasil Analisis (riwayat run, chart, profil cluster, rekomendasi kapasitas, saran periode/beban baru).
 
-## 7. Open Questions untuk dosen/SOH (PRD §12.2)
+Struktur saat ini: 6 Resource, 3 Page custom, dan 17 Widget.
 
-| ID | Ke | Pertanyaan | Asumsi sementara |
-|---|---|---|---|
-| OQ-01 | Dosen | Rumus kapasitas brief (R-22..R-24) atau rumus slot (`ceil(kebutuhan ÷ (H × U*))` lalu `÷ S`)? | Rumus brief, dengan risiko RSK-08 |
-| OQ-02 | SOH | Mohon 1 file Daily Report riil. Apakah header, sheet `Mekanik`, dan kebiasaan tidak menulis ulang mekanik setelah baris kosong sesuai asumsi? | Sesuai AS-01 |
-| OQ-03 | SOH | Jam mulai dan selesai pasti tiap shift? | AS-03 |
-| OQ-04 | SOH | Laporan riil memakai Job ID dengan nama lengkap; sistem memakai kode. Boleh? | Pakai kode |
-| OQ-05 | SOH | Batas 14 hari untuk backlog MO tanpa status dapat diterima? | 14 hari |
-| OQ-06 | SOH | Apakah remember me boleh mengabaikan idle 120 menit? | Ya (bawaan) |
-| OQ-07 | SOH | Status "Travelling" dan "Belum jelas": apakah Travelling = pending? | Travelling = flag waiting/travel; Belum jelas = belum ada status |
+### Mobile API (Sanctum)
+
+| Versi | Pengguna | Endpoint |
+|---|---|---|
+| `/api/v1` | Manajer (read-only) | `auth/token`, `auth/logout`, `me`, `dashboard`, `clustering-runs`, `clustering-runs/{run}`, `clustering-runs/{run}/results`, `anomalies`, `settings` |
+| `/api/v2` | Karyawan/mekanik | `auth/token` (kode mekanik + kata sandi), `auth/logout`, `me`, `work`, `work/{work}` (hanya data milik mekanik pemilik token) |
+
+Akun karyawan tidak bisa masuk panel `/admin`; panel hanya untuk akun manajer yang aktif.
+
+### Daftar fitur
+
+| FEAT | Ringkasan | Halaman / jalur |
+|---|---|---|
+| 01 | Setup, autentikasi panel, idle timeout, settings default | `/admin` |
+| 02 | Generator Daily Report sintetis | `app:generate-daily-report` |
+| 03 | Impor + parser Excel lewat queue | Import Excel |
+| 04 | Blok kerja, status MO, 7 anomali, `daily_workloads` | — |
+| 05 | Job Summary: lihat/filter blok, koreksi VST | Job Summary |
+| 06 | Anomali Data: lihat, filter, telusur ke sheet/baris | Anomali Data |
+| 07 | Asumsi Kontrak + audit perubahan | Asumsi Kontrak |
+| 08 | Executive Dashboard | Executive Dashboard |
+| 09 | K-Means PHP, perbandingan k, pilih k manual, label, kapasitas | K-Means Clustering |
+| 10 | Hasil Analisis: chart, profil, riwayat, saran kapasitas | Hasil Analisis |
+| 11 | Mobile API manajer `/api/v1` | route API |
+| tambahan | Input Kerja manual, Karyawan + akun mobile, Mobile API karyawan `/api/v2` | Input Kerja, Karyawan, route API |
 
 ---
 
-## 8. Hasil verifikasi demo
+## 7. Pengujian
 
-Demo end-to-end sintetis 3 bulan (Sep–Nov 2026), rincian di `docs/verifikasi-demo.md`:
+```bash
+php artisan test --compact      # 329 tes, 4022 assertion (70 berkas)
+vendor/bin/pint --format agent  # format kode
+```
 
-- Impor 3 bulan → `completed_with_warnings` (peringatan sheet di luar bulan, wajar).
-- Dashboard November: 30 hari, Billed 86.400 menit, Recorded 62.894 menit, utilisasi 72,8%.
-- K-Means Sep–Nov: n=85, k=2, Silhouette 0,3833, quality `ok`.
-- NFR-04 lulus (n=451 dalam 9,4 dtk). NFR-01 dan NFR-03 lihat Keterbatasan L3.
+Tes memakai SQLite `:memory:`, queue `sync`, dan tidak membutuhkan runtime Python atau layanan eksternal.
+
+---
+
+## 8. Batasan yang perlu diketahui
+
+- **Workbook rujukan tidak diubah.** Aplikasi tidak membaca workbook `Utilization Report` secara langsung; angka dashboard dihitung dari data mentah yang diimpor. Selisih dengan rekap manual bisa berasal dari data atau asumsi yang berbeda.
+- **Validasi supervisor T/S belum ada di data impor.** Panel T/S vs Standar menampilkan perbandingan durasi terhadap standar; status "sudah divalidasi" tidak dikarang.
+- **Data demo bersifat sintetis.** Angka efisiensi pada data sintetis tidak mewakili performa nyata.
+- **SQLite untuk satu pengguna dan satu worker.** WAL belum diaktifkan; lihat `engineering.md` dan `PRD.md`.
+- Versi `engine = python` hanya dipertahankan sebagai arsip run lama; mesin aktif adalah PHP.
 
 ---
 
@@ -169,16 +186,12 @@ Demo end-to-end sintetis 3 bulan (Sep–Nov 2026), rincian di `docs/verifikasi-d
 
 | Dokumen | Isi |
 |---|---|
-| `PRD.md` | Spesifikasi lengkap: tujuan, scope, arsitektur, model data, algoritma parser, kamus rumus (R-01..R-25), modul AI, NFR, risiko, Open Questions. |
-| `engineering.md` | Konvensi kode, prompt untuk AI coding agent, cara menjalankan lokal + troubleshooting. |
-| `todo.md` | Checklist per FEAT, jadwal 7 hari, catatan penyimpangan. |
-| `docs/features/FEAT-01..11` | Spesifikasi per fitur dengan kriteria penerimaan (AC). |
-| `docs/verifikasi-demo.md` | Hasil pengukuran demo dan NFR (terukur vs estimasi). |
+| `PRD.md` | Spesifikasi lengkap: tujuan, scope, arsitektur, model data, rumus, modul AI, NFR, risiko. |
+| `engineering.md` | Konvensi kode, cara menjalankan lokal, troubleshooting. |
+| `todo.md` | Catatan checklist pengembangan dan penyimpangan. |
+| `docs/features/FEAT-01..11` | Spesifikasi per fitur dan kriteria penerimaan. |
+| `docs/verifikasi-demo.md` | Hasil pengukuran demo dan NFR. |
+| `docs/revisi/` | Panduan memilih k dan catatan revisi web. |
 | `docs/audit-konsistensi.md` | Audit silang antar dokumen. |
 
----
-
 Dikembangkan untuk PJBL Semester 5 — PT Indo Truck Utama (Volvo), cabang SOH.
-
-[![Architecture diagram of adrnhvis/mechanic-utilization](https://gitdiagram.com/adrnhvis/mechanic-utilization/diagram.png)](https://gitdiagram.com/adrnhvis/mechanic-utilization?utm_source=readme&utm_medium=picture)
-[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/adrnhvis/mechanic-utilization?utm_source=readme&utm_medium=badge)

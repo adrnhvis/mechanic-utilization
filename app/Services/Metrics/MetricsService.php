@@ -72,10 +72,11 @@ final class MetricsService
             ->whereHas('import', fn ($q) => $q->where('is_active', true))
             ->whereDate('work_date', '>=', $start)->whereDate('work_date', '<=', $end)
             ->where('duration_minutes', '>', 0)
-            ->get(['work_date', 'shift', 'mechanic_id', 'duration_minutes', 'is_waiting_travel', 'mo_number']);
+            ->get(['work_date', 'shift', 'mechanic_id', 'duration_minutes', 'is_waiting_travel', 'mo_number', 'job_category']);
 
         $recorded = (int) $logs->sum('duration_minutes');
         $waitingTravel = (int) $logs->where('is_waiting_travel', true)->sum('duration_minutes');
+        $ts = $this->troubleshooting($logs, (int) $setting->ts_standard_minutes);
 
         $blocks = JobBlock::query()
             ->whereHas('import', fn ($q) => $q->where('is_active', true))
@@ -136,12 +137,41 @@ final class MetricsService
             'job_done_bp' => $this->calc->jobDoneBp($done, $activeMo),
             'done_per_day' => $period['days'] > 0 ? round($done / $period['days'], 2) : null,
             'avg_minutes_per_mo' => $this->calc->averageMinutesPerMo($actual, $activeMo),
+            'ts_standard_minutes' => $ts['standard_minutes'],
+            'ts_count' => $ts['count'],
+            'ts_minutes' => $ts['minutes'],
+            'ts_avg_minutes' => $ts['avg_minutes'],
+            'ts_within_count' => $ts['within_count'],
+            'ts_over_count' => $ts['over_count'],
             'missing_days' => $this->missingDays($period),
             'exceeds_shift_count' => Anomaly::query()
                 ->whereHas('import', fn ($q) => $q->where('is_active', true))
                 ->where('code', 'EXCEEDS_MAX_SHIFT_HOURS')
                 ->whereDate('work_date', '>=', $start)->whereDate('work_date', '<=', $end)
                 ->count(),
+        ];
+    }
+
+    /**
+     * Pekerjaan troubleshooting (T/S) dari Activity Type yang mengandung "troubleshoot",
+     * dibandingkan dengan standar jam T/S. Tanpa kolom validasi supervisor.
+     *
+     * @return array{standard_minutes: int, count: int, minutes: int, avg_minutes: ?int, within_count: int, over_count: int}
+     */
+    private function troubleshooting(Collection $logs, int $standardMinutes): array
+    {
+        $ts = $logs->filter(fn ($l): bool => str_contains(strtolower((string) $l->job_category), 'troubleshoot'));
+        $count = $ts->count();
+        $minutes = (int) $ts->sum('duration_minutes');
+        $within = $ts->filter(fn ($l): bool => (int) $l->duration_minutes <= $standardMinutes)->count();
+
+        return [
+            'standard_minutes' => $standardMinutes,
+            'count' => $count,
+            'minutes' => $minutes,
+            'avg_minutes' => $count > 0 ? (int) round($minutes / $count) : null,
+            'within_count' => $within,
+            'over_count' => $count - $within,
         ];
     }
 

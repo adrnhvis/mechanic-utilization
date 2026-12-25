@@ -9,8 +9,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('clustering_runs', function (Blueprint $table): void {
-            // python = mesin skrip lama (pemilihan k otomatis); php = mesin php-kmeans (k dipilih pengguna).
-            $table->string('engine', 10)->default('python')->after('unit');
+            // php = mesin php-kmeans (k dipilih pengguna); python = nilai lama untuk arsip run legacy.
+            $table->string('engine', 10)->default('php')->after('unit');
             // k yang dipilih manusia di halaman K-Means v2. Null pada run mesin lama.
             $table->unsignedInteger('requested_k')->nullable()->after('selected_k');
         });
