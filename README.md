@@ -167,7 +167,7 @@ Akun karyawan tidak bisa masuk panel `/admin`; panel hanya untuk akun manajer ya
 ## 7. Pengujian
 
 ```bash
-php artisan test --compact      # 333 tes, 4051 assertion (71 berkas)
+php artisan test --compact      # 338 tes, 4074 assertion (71 berkas)
 vendor/bin/pint --format agent  # format kode
 ```
 

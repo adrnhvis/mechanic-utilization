@@ -47,6 +47,46 @@ final class PeriodResolver
         ];
     }
 
+    /**
+     * Rentang tanggal yang dicakup periode. Covered: tanggal 1 sampai hari data terakhir
+     * pada tiap bulan yang punya import aktif. Calendar: seluruh hari kalender periode.
+     *
+     * @return list<array{start: CarbonImmutable, end: CarbonImmutable}>
+     */
+    public function dateRanges(int $year, ?int $month): array
+    {
+        $basis = app(SettingsRepository::class)->current()->day_basis;
+
+        if ($basis === DayBasis::Calendar) {
+            if ($month === null) {
+                return [[
+                    'start' => CarbonImmutable::create($year, 1, 1),
+                    'end' => CarbonImmutable::create($year, 12, 31),
+                ]];
+            }
+
+            $start = CarbonImmutable::create($year, $month, 1);
+
+            return [['start' => $start, 'end' => $start->endOfMonth()]];
+        }
+
+        $bulan = $month === null ? range(1, 12) : [$month];
+        $ranges = [];
+        foreach ($bulan as $m) {
+            $lastDay = $this->lastDataDay($year, $m);
+            if ($lastDay === null) {
+                continue;
+            }
+
+            $ranges[] = [
+                'start' => CarbonImmutable::create($year, $m, 1),
+                'end' => CarbonImmutable::create($year, $m, $lastDay),
+            ];
+        }
+
+        return $ranges;
+    }
+
     /** Hari dari tanggal 1 sampai tanggal terakhir yang punya work log, dalam bulan itu. 0 jika belum diimport. */
     public function coveredDaysInMonth(int $year, int $month): int
     {

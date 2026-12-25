@@ -256,7 +256,9 @@ class KMeansManual extends Page implements HasForms
     public function sedangBerjalan(): bool
     {
         return ClusteringRun::query()
+            ->where('engine', ClusteringEngine::Php->value)
             ->whereIn('status', [RunStatus::Queued->value, RunStatus::Running->value])
+            ->where('created_at', '>=', now()->subMinutes(10))
             ->exists();
     }
 

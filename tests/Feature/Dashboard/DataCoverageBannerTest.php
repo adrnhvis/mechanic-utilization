@@ -15,6 +15,37 @@ class DataCoverageBannerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_banner_full_year_covered_menampilkan_rentang_data_sebenarnya(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $userId = User::factory()->create()->id;
+
+        foreach ([9 => 30, 10 => 31, 11 => 30] as $bulan => $jumlahHari) {
+            Import::query()->create([
+                'user_id' => $userId, 'original_filename' => "b{$bulan}.xlsx", 'stored_path' => "b{$bulan}.xlsx",
+                'file_hash' => str_repeat((string) $bulan, 64), 'period_year' => 2026, 'period_month' => $bulan,
+                'status' => ImportStatus::Completed, 'is_active' => true,
+            ]);
+
+            for ($d = 1; $d <= $jumlahHari; $d++) {
+                $tanggal = sprintf('2026-%02d-%02d', $bulan, $d);
+                $tanpaCatatan = in_array($tanggal, ['2026-09-13', '2026-09-20', '2026-10-13', '2026-10-20', '2026-11-13', '2026-11-20'], true);
+
+                DailyWorkload::query()->create([
+                    'work_date' => $tanggal, 'period_year' => 2026, 'period_month' => $bulan,
+                    'iso_year' => 2026, 'iso_week' => 44, 'has_data' => ! $tanpaCatatan, 'built_at' => now(),
+                ]);
+            }
+        }
+
+        Livewire::test(DataCoverageBanner::class, ['pageFilters' => ['year' => 2026, 'month' => '']])
+            ->assertSee('Basis Covered')
+            ->assertSee('91 hari')
+            ->assertSee('data 1 Sep–30 Nov')
+            ->assertSee('Data tidak lengkap: 6 hari tanpa catatan')
+            ->assertDontSee('1 Apr');
+    }
+
     public function test_banner_menampilkan_basis_dan_hari_tanpa_catatan(): void
     {
         $this->actingAs(User::factory()->create());

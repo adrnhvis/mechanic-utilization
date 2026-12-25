@@ -6,6 +6,7 @@ use App\Filament\Resources\Imports\Pages\CreateImport;
 use App\Filament\Resources\Imports\Pages\ListImports;
 use App\Filament\Resources\Imports\Pages\ViewImport;
 use App\Filament\Resources\Imports\Schemas\ImportForm;
+use App\Filament\Resources\Imports\Schemas\ImportInfolist;
 use App\Filament\Resources\Imports\Tables\ImportsTable;
 use App\Models\Import;
 use BackedEnum;
@@ -29,6 +30,11 @@ class ImportResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return ImportForm::configure($schema);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return ImportInfolist::configure($schema);
     }
 
     public static function table(Table $table): Table

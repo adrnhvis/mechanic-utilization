@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\AiErrorCode;
 use App\Enums\AnalysisUnit;
+use App\Enums\ClusteringEngine;
 use App\Enums\RunStatus;
 use App\Models\ClusteringRun;
 use App\Services\Ai\ClusteringRunPersister;
@@ -33,6 +34,13 @@ class RunClusteringJob implements ShouldQueue
     {
         $run = ClusteringRun::query()->findOrFail($this->clusteringRunId);
         $mulai = microtime(true);
+
+        if ($run->engine !== ClusteringEngine::Php) {
+            $this->gagal($run, AiErrorCode::InvalidInput, 'Run arsip dengan mesin Python tidak dapat diproses oleh mesin PHP.', null, null);
+            $run->update(['duration_ms' => (int) round((microtime(true) - $mulai) * 1000)]);
+
+            return;
+        }
 
         $run->forceFill(['status' => RunStatus::Running, 'started_at' => now()])->save();
 

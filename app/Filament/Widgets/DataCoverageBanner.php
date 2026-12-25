@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Services\Metrics\MetricsService;
+use App\Services\Metrics\PeriodResolver;
 use App\Services\Settings\SettingsRepository;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
@@ -35,13 +36,23 @@ class DataCoverageBanner extends Widget
             $daftar .= ', …';
         }
 
+        $rentang = '-';
+        $ranges = app(PeriodResolver::class)->dateRanges($year, $month);
+        if ($ranges !== []) {
+            $awal = $ranges[0]['start'];
+            $akhir = $ranges[count($ranges) - 1]['end'];
+            $rentang = $awal->isSameDay($akhir)
+                ? $awal->format('j M')
+                : $awal->format('j M').'–'.$akhir->format('j M');
+        }
+
         return [
             'teks' => sprintf(
                 '%s · Basis %s · %d hari · data %s',
                 $period['label'],
                 $basis,
                 $m['days'],
-                $m['days'] > 0 ? $period['start']->format('j').'–'.$period['start']->addDays($m['days'] - 1)->format('j M') : '-',
+                $rentang,
             ),
             'peringatan' => count($hilang) > 0
                 ? sprintf('Data tidak lengkap: %d hari tanpa catatan (%s)', count($hilang), $daftar)
