@@ -2,9 +2,6 @@
 
 namespace App\Providers;
 
-use App\Services\Ai\FakeKMeansRunner;
-use App\Services\Ai\KMeansRunner;
-use App\Services\Ai\PythonKMeansRunner;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -17,11 +14,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(KMeansRunner::class, function (): KMeansRunner {
-            return config('ai.runner') === 'fake'
-                ? new FakeKMeansRunner
-                : new PythonKMeansRunner;
-        });
+        //
     }
 
     /**

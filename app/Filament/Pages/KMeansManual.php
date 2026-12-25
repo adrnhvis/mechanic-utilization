@@ -34,23 +34,22 @@ use Illuminate\Support\Str;
 use UnitEnum;
 
 /**
- * K-Means versi PHP dengan pemilihan k manual. Pengguna lebih dulu melihat perbandingan
+ * K-Means dengan mesin PHP dan pemilihan k manual. Pengguna lebih dulu melihat perbandingan
  * kandidat k (inersia + silhouette), lalu memilih sendiri nilai k untuk run final.
- * Halaman K-Means lama (Python, k otomatis) tetap tersedia dan tidak diubah.
  */
 class KMeansManual extends Page implements HasForms
 {
     use InteractsWithForms;
 
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-adjustments-horizontal';
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cpu-chip';
 
     protected static string|UnitEnum|null $navigationGroup = 'Artificial Intelligence';
 
-    protected static ?string $navigationLabel = 'K-Means v2 (Pilih k)';
+    protected static ?string $navigationLabel = 'K-Means Clustering';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 1;
 
-    protected static ?string $title = 'K-Means v2 · Pilih k Sendiri';
+    protected static ?string $title = 'K-Means Clustering · Pilih k Sendiri';
 
     protected string $view = 'filament.pages.k-means-manual';
 

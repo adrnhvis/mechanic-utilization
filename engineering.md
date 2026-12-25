@@ -10,11 +10,11 @@ Dokumen ini mengatur cara kerja. Spesifikasi apa yang dibangun ada di `PRD.md` d
 
 ```
 app/
-  Console/Commands/      soh:create-user, soh:reset-password, ai:check,
+  Console/Commands/      soh:create-user, soh:reset-password,
                          app:generate-daily-report, app:backup
   Enums/                 PHP backed enum (string), 1 file 1 enum
   Filament/
-    Pages/               Dashboard, KMeansClustering, ContractSettings
+    Pages/               Dashboard, KMeansManual, ContractSettings
     Resources/           ImportResource, JobBlockResource, AnomalyResource,
                          ClusteringRunResource
     Widgets/             widget dashboard & AI
@@ -25,7 +25,6 @@ app/
   Services/              PHP MURNI — lihat aturan di bawah
     Ai/ Anomalies/ Blocks/ Import/ Metrics/ Settings/ Status/ Synthetic/ Workload/
   Support/               Format.php (helper tampilan)
-ai/                      kmeans_cluster.py, requirements.txt, tests/
 docs/features/           spesifikasi fitur
 tests/Unit/ Feature/ Fixtures/
 ```
@@ -86,7 +85,6 @@ tests/Unit/ Feature/ Fixtures/
 - Test runner: PHPUnit bawaan Laravel (Pest tidak dipasang; lihat catatan di todo.md, 2026-12-02). Nama method test memakai deskripsi bahasa Indonesia (`test_login_dengan_kredensial_benar_redirect_ke_admin`). Unit test di `tests/Unit` (tanpa DB bila mungkin), feature test di `tests/Feature` (SQLite in-memory, `RefreshDatabase`).
 - Factory hanya dibuat untuk model yang dipakai feature test.
 - Dilarang meng-assert `cluster_index` (PRD §11.1).
-- Test Python asli diberi `->group('python')` dan melakukan skip bila `ai:check` gagal.
 
 ---
 
@@ -125,7 +123,7 @@ Setelah selesai:
 Fitur disebut selesai bila **semua** terpenuhi:
 
 1. Semua acceptance criteria (AC) di file FEAT lolos, dibuktikan test atau checklist manual.
-2. `php artisan test` hijau, tanpa test yang di-skip selain group `python` saat Python tidak ada.
+2. `php artisan test` hijau tanpa test yang di-skip.
 3. `vendor/bin/pint --test` bersih.
 4. Tidak ada `dd()`, `dump()`, `ray()`, `var_dump()`, atau `TODO` tanpa nomor isu.
 5. Semua service punya unit test; cabang edge case di file FEAT bagian (e) terwakili.
@@ -169,7 +167,7 @@ Pengecualian: hal kosmetik (teks tombol, lebar kolom) boleh diputuskan sendiri, 
 
 ### Prasyarat
 
-PHP ≥ 8.3 dengan ekstensi `zip`, `gd`, `sqlite3`, `mbstring`; Composer; Node + npm; Python ≥ 3.11; Git.
+PHP ≥ 8.3 dengan ekstensi `zip`, `gd`, `sqlite3`, `mbstring`; Composer; Node + npm; Git.
 
 ### Setup pertama
 
@@ -186,11 +184,6 @@ php artisan migrate --seed              # membuat user SOH + settings default
 npm install                              # dependensi Vite + Tailwind (wajib, sekali per clone)
 npm run build                            # build app.css Tailwind ke public/build
 php artisan filament:assets              # salin CSS/font Filament ke public/css & public/fonts
-
-# Python
-python -m venv ai/.venv
-ai/.venv/Scripts/pip install -r ai/requirements.txt    # Linux/macOS: ai/.venv/bin/pip
-php artisan ai:check                                   # semua baris harus OK
 ```
 
 `.env` yang wajib diisi:
@@ -207,10 +200,6 @@ CACHE_STORE=database
 SOH_NAME="Service Operation Head"
 SOH_EMAIL=soh@itu.local
 SOH_PASSWORD=rahasia123
-PYTHON_BIN=ai/.venv/Scripts/python.exe
-AI_RUNNER=python
-AI_TIMEOUT=120
-AI_KEEP_TMP=false
 ```
 
 ### Menjalankan harian
@@ -239,8 +228,6 @@ Tiga bulan data menghasilkan ±90 titik, cukup untuk mode harian maupun mingguan
 ```bash
 php artisan test                        # semua
 php artisan test --filter=KeywordClassifier
-php artisan test --exclude-group=python # tanpa Python
-ai/.venv/Scripts/pytest ai/tests -q
 vendor/bin/pint
 ```
 
@@ -250,18 +237,15 @@ vendor/bin/pint
 |---|---|---|
 | `database is locked` | worker dan web menulis bersamaan | Pastikan WAL aktif (`PRAGMA journal_mode`), hanya 1 worker, lalu ulangi job |
 | Import stuck `queued` | worker tidak jalan | Jalankan `queue:work` |
-| Run AI `ENVIRONMENT` | `PYTHON_BIN` salah | `php artisan ai:check` |
 | Run AI `INSUFFICIENT_DATA` | < 20 hari | Import bulan lain atau perluas rentang |
 | Halaman Filament kosong/tanpa gaya | aset belum dibangun | `npm run build`, lalu `php artisan filament:assets` |
 | Angka dashboard tidak berubah | cache metrik | Pastikan pemanggil memakai `MetricsCache::bump()` |
-| `ai:check` OK tetapi test python skip | cache `ai:check:ok` kedaluwarsa | Jalankan ulang `ai:check` |
 
 ### Sebelum commit
 
 ```bash
 vendor/bin/pint
 php artisan test
-ai/.venv/Scripts/pytest ai/tests -q
 ```
 
-Dilarang meng-commit `.env`, `database/database.sqlite`, `storage/app/imports/*`, `storage/app/synthetic/*`, `ai/.venv/`, dan file Daily Report riil milik pelanggan.
+Dilarang meng-commit `.env`, `database/database.sqlite`, `storage/app/imports/*`, `storage/app/synthetic/*`, dan file Daily Report riil milik pelanggan.

@@ -13,7 +13,7 @@ use KMeans\Space;
  * Perbedaan utama: tidak ada pemenang otomatis. Pemanggil dapat mengirim params.k_fixed
  * (k pilihan manusia); bila tidak, mesin memilih silhouette tertinggi seperti mesin lama.
  */
-final class PhpKMeansRunner implements KMeansRunner
+final class PhpKMeansRunner
 {
     public const SCRIPT_VERSION = '2.0.0';
 

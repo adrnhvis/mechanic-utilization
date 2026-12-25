@@ -3,7 +3,7 @@
 Dashboard operasional bengkel truk Volvo (PT Indo Truck Utama, cabang SOH) untuk mengubah Daily Report Excel harian menjadi metrik utilisasi, efisiensi, dan rekomendasi jumlah mekanik. Proyek PJBL dua mata kuliah:
 
 - **Pengembangan Sistem Enterprise** — aplikasi web Laravel 13 + Filament 5: impor Excel, parser, dashboard, audit, autentikasi, queue.
-- **Kecerdasan Artifisial** — pengelompokan hari kerja dengan K-Means (scikit-learn) + Silhouette, lalu rumus kapasitas menghitung kebutuhan mekanik dari profil tiap kelompok.
+- **Kecerdasan Artifisial** — pengelompokan hari kerja dengan K-Means (PHP) + Silhouette dan pemilihan k manual, lalu rumus kapasitas menghitung kebutuhan mekanik dari profil tiap kelompok.
 
 Dokumen ini adalah titik masuk: cara menjalankan, alur sistem, dan **daftar pertanyaan yang kemungkinan muncul saat sidang beserta cara menjawabnya**. Spesifikasi lengkap ada di `PRD.md`; dokumen pendukung dipetakan di bagian akhir.
 
@@ -22,7 +22,7 @@ Sistem ini mengimpor Excel itu, mem-parsing-nya menjadi `work_logs`, menghitung 
 | Mata kuliah | Bukti di sistem |
 |---|---|
 | Pengembangan Sistem Enterprise | Panel Filament 5: 4 Resource, 3 Page custom, 17 Widget. Queue database, audit log (`spatie/laravel-activitylog`), autentikasi, 279 tes PHPUnit. |
-| Kecerdasan Artifisial | `ai/kmeans_cluster.py` (K-Means + Silhouette), dipanggil dari `RunClusteringJob`. Pemilihan k, scaler, dan centroid disimpan per run; pelabelan deterministik; 9 tes pytest. |
+| Kecerdasan Artifisial | `PhpKMeansRunner` (K-Means + Silhouette, paket `bdelespierre/php-kmeans`), dipanggil dari `RunClusteringJob`. Nilai k dipilih pengguna dari tabel perbandingan; scaler dan centroid disimpan per run; pelabelan deterministik; unit test PHPUnit. |
 
 ---
 
@@ -32,8 +32,8 @@ Ini pertanyaan paling mungkin dari penguji KA. Jawaban intinya: **K-Means tidak 
 
 | Komponen | Perannya | Yang **bukan** perannya |
 |---|---|---|
-| K-Means (scikit-learn) | Mengelompokkan hari historis menjadi k kelompok beban yang mirip | **Tidak** menghasilkan angka rekomendasi |
-| Silhouette Score | Mengukur kualitas pemisahan cluster dan memilih k | Tidak mengukur akurasi prediksi |
+| K-Means (PHP) | Mengelompokkan hari historis menjadi k kelompok beban yang mirip | **Tidak** menghasilkan angka rekomendasi |
+| Silhouette Score | Mengukur kualitas pemisahan cluster sebagai bahan perbandingan k | Tidak mengukur akurasi prediksi |
 | `CapacityCalculator` (PHP, rumus deterministik) | Mengubah centroid (satuan asli) menjadi "butuh N mekanik per shift" | Bukan machine learning |
 
 **Kalimat baku yang tampil di UI:**
@@ -46,19 +46,19 @@ Ini pertanyaan paling mungkin dari penguji KA. Jawaban intinya: **K-Means tidak 
 
 | Lapisan | Teknologi |
 |---|---|
-| Bahasa | PHP 8.3.18, Python 3.14.0 |
+| Bahasa | PHP 8.3.18 |
 | Framework | Laravel 13.44.1, Filament 5.12.4 (Livewire 4) |
 | Database | SQLite (session, queue, cache juga di database) |
 | Excel | PhpSpreadsheet 5.12.0 |
 | Audit | spatie/laravel-activitylog 4.12.3 |
-| AI | scikit-learn 1.9.1, numpy 2.5.4 |
-| Uji | PHPUnit 12.5.45 (279 tes), pytest 9.2.0 (9 tes) |
+| AI | bdelespierre/php-kmeans 2.2 |
+| Uji | PHPUnit 12.5.45 |
 
 ---
 
 ## 4. Cara menjalankan
 
-Prasyarat: PHP 8.3, Composer, Python 3.11+. Ringkasan di bawah; tabel troubleshooting lengkap ada di `engineering.md` bagian c.
+Prasyarat: PHP 8.3, Composer. Ringkasan di bawah; tabel troubleshooting lengkap ada di `engineering.md` bagian c.
 
 ```bash
 # 1. Dependensi PHP
@@ -71,16 +71,11 @@ php artisan key:generate
 # 3. Database + akun + settings default
 php artisan migrate --seed          # SohUserSeeder pakai SOH_EMAIL/SOH_PASSWORD di .env
 
-# 4. Lingkungan Python (modul AI)
-python -m venv ai/.venv
-ai/.venv/Scripts/pip install -r ai/requirements.txt   # Windows
-php artisan ai:check                 # 5 pemeriksaan; harus semua OK
-
-# 5. Jalankan (dua terminal)
+# 4. Jalankan (dua terminal)
 php artisan serve                    # http://127.0.0.1:8000/admin
 php artisan queue:work               # impor Excel & K-Means jalan di queue
 
-# 6. Data demo (opsional)
+# 5. Data contoh (opsional)
 php artisan app:generate-daily-report 2026 11 --seed=42
 # lalu impor file hasilnya lewat menu Import Excel
 ```
@@ -113,19 +108,18 @@ Dashboard: MetricsService::forPeriod() — cache berversi 1 jam
 ### 5b. K-Means → rekomendasi kapasitas
 
 ```
-Halaman K-Means Clustering (pilih rentang, fitur, target utilisasi)
+Halaman K-Means Clustering (pilih rentang, fitur, target utilisasi, bandingkan k)
+  → pilih nilai k sendiri dari tabel perbandingan
   → RunClusteringJob (queue, tries 1, timeout 180 dtk)
       → DatasetBuilder (ambil daily_workloads → titik 5 fitur)
-      → KMeansRunner.run()  [kontrak JSON 1.0]
-          → PythonKMeansRunner → ai/kmeans_cluster.py (StandardScaler, loop k, Silhouette)
-          (atau FakeKMeansRunner saat AI_RUNNER=fake, dipakai di test)
+      → PhpKMeansRunner.run()  [kontrak JSON 1.0, k_fixed dari pilihan pengguna]
       → ClusteringRunPersister (simpan k_scores, centroid, hasil per hari)
           → ClusterLabeler (urut centroid → label Ringan..Puncak)
           → CapacityCalculator (centroid → mekanik/shift)   ← RUMUS, bukan AI
 Halaman Hasil Analisis: silhouette per k, scatter, profil cluster, rekomendasi, saran periode baru
 ```
 
-**Pemisahan tegas (prinsip AP-3):** Python tidak menyentuh database. Laravel menyiapkan matriks, mengirim JSON, menerima JSON, lalu memberi label dan menghitung kapasitas sendiri.
+**Pemisahan tegas (prinsip AP-3):** `PhpKMeansRunner` hanya menerima matriks dan parameter, lalu mengembalikan skor k, centroid, dan label. Laravel yang menyimpan ke database, memberi label, dan menghitung kapasitas sendiri.
 
 ---
 
