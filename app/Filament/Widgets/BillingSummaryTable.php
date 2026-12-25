@@ -10,7 +10,8 @@ use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\Widget;
 
 /**
- * Billing & Hours Summary (FEAT-08 bagian c, komponen 3). Tabel Metrik | Nilai.
+ * Billing & Hours Summary (FEAT-08 bagian c, komponen 3). Hanya parameter kontrak dan billing;
+ * angka yang sama dengan kartu KPI tidak diulang.
  */
 class BillingSummaryTable extends Widget
 {
@@ -27,7 +28,6 @@ class BillingSummaryTable extends Widget
 
         $m = app(MetricsService::class)->forPeriod($year, $month);
         $setting = app(SettingsRepository::class)->current();
-        $idle = $m['idle_minutes'];
         $batas = $setting->minutes_per_shift / 60;
         $pelanggaran = (int) $m['exceeds_shift_count'];
 
@@ -38,10 +38,6 @@ class BillingSummaryTable extends Widget
             ['Fee kontrak periode', Format::rupiah($m['fee_period_rupiah'])],
             ['Billed Hours', Format::hours($m['billed_minutes'], 'jam')],
             ['Tarif per mekanik-jam', Format::rupiah($m['rate_per_mechanic_hour_rupiah'])],
-            ['Recorded Hours', Format::hours($m['recorded_minutes'], 'jam')],
-            ['Nilai Recorded Hours', Format::rupiah($m['value_recorded_rupiah'])],
-            [$idle < 0 ? 'Over Contract' : 'Idle Hours', Format::hours(abs($idle), 'jam')],
-            ['Utilization', Format::percent($m['utilization_bp'])],
         ];
 
         return [

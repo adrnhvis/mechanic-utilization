@@ -48,6 +48,7 @@ class ContractSettings extends Page implements HasForms
             'shifts_per_day' => $setting->shifts_per_day,
             'days_per_week' => $setting->days_per_week,
             'default_vst_hours' => $setting->default_vst_minutes / 60,
+            'ts_standard_hours' => $setting->ts_standard_minutes / 60,
             'target_utilization_percent' => $setting->target_utilization_bp / 100,
             'day_basis' => $setting->day_basis->value,
         ]);
@@ -71,6 +72,9 @@ class ContractSettings extends Page implements HasForms
             Section::make('Parameter Analisis')->schema([
                 TextInput::make('default_vst_hours')
                     ->label('Default VST per blok (jam)')
+                    ->numeric()->minValue(0.1)->maxValue(24)->required()->live(),
+                TextInput::make('ts_standard_hours')
+                    ->label('Standar troubleshooting / T/S (jam)')
                     ->numeric()->minValue(0.1)->maxValue(24)->required()->live(),
                 TextInput::make('target_utilization_percent')
                     ->label('Target utilisasi (%)')

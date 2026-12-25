@@ -33,6 +33,31 @@ class MechanicForm
                         ->helperText('Mekanik nonaktif tetap tersimpan untuk data historis, tetapi tidak bisa diberi akun baru.'),
                 ])
                 ->columns(2),
+            Section::make('Akun Mobile (Opsional)')
+                ->description('Buat akun aplikasi karyawan sekarang. Karyawan login memakai kode mekanik dan kata sandi ini.')
+                ->visible(fn (?Mechanic $record): bool => $record === null || $record->user === null)
+                ->schema([
+                    Toggle::make('buat_akun')
+                        ->label('Buat akun mobile')
+                        ->default(false)
+                        ->live()
+                        ->helperText('Jika aktif, akun langsung dibuat setelah data mekanik disimpan.'),
+                    TextInput::make('password')
+                        ->label('Kata Sandi')
+                        ->password()
+                        ->revealable()
+                        ->minLength(8)
+                        ->rule('confirmed')
+                        ->required(fn ($get): bool => (bool) $get('buat_akun'))
+                        ->visible(fn ($get): bool => (bool) $get('buat_akun')),
+                    TextInput::make('password_confirmation')
+                        ->label('Ulangi Kata Sandi')
+                        ->password()
+                        ->revealable()
+                        ->required(fn ($get): bool => (bool) $get('buat_akun'))
+                        ->visible(fn ($get): bool => (bool) $get('buat_akun')),
+                ])
+                ->columns(2),
         ]);
     }
 }

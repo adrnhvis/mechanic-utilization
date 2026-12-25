@@ -32,6 +32,7 @@ final class SettingsUpdater
                 'shifts_per_day' => (int) $data['shifts_per_day'],
                 'days_per_week' => (int) $data['days_per_week'],
                 'default_vst_minutes' => (int) round(((float) $data['default_vst_hours']) * 60),
+                'ts_standard_minutes' => (int) round(((float) ($data['ts_standard_hours'] ?? 3)) * 60),
                 'target_utilization_bp' => (int) round(((float) $data['target_utilization_percent']) * 100),
                 'day_basis' => $data['day_basis'],
             ]);

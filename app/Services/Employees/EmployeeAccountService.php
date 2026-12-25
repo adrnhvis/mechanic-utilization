@@ -19,6 +19,10 @@ final class EmployeeAccountService
             throw new InvalidArgumentException('Mekanik ini sudah punya akun.');
         }
 
+        if (! $mechanic->is_registered) {
+            throw new InvalidArgumentException('Mekanik nonaktif tidak bisa diberi akun baru.');
+        }
+
         return User::query()->create([
             'name' => $mechanic->name,
             'email' => $this->internalEmail($mechanic),

@@ -1,5 +1,5 @@
 <x-filament-widgets::widget>
-    <x-filament::section heading="Billing & Hours Summary">
+    <x-filament::section heading="Billing & Jam Kontrak">
         <table class="w-full text-sm">
             <thead>
                 <tr class="text-left text-gray-500">

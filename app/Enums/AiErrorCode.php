@@ -20,8 +20,8 @@ enum AiErrorCode: string
             self::ZeroVariance => 'Sebagian fitur bernilai konstan sehingga tidak dapat dikelompokkan.',
             self::Environment => 'Mesin K-Means tidak siap. Periksa instalasi paket php-kmeans.',
             self::Timeout => 'Analisis melebihi batas waktu 120 detik.',
-            self::BadOutput => 'Hasil skrip tidak dapat dibaca.',
-            self::InvalidInput => 'Galat input skrip.',
+            self::BadOutput => 'Hasil analisis tidak dapat dibaca.',
+            self::InvalidInput => 'Input analisis tidak valid.',
             self::Unexpected => 'Terjadi galat tak terduga. Detail tersimpan di riwayat run.',
         };
     }

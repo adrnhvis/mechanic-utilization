@@ -33,10 +33,10 @@ class BillingSummaryTest extends TestCase
         app(SettingsRepository::class)->current()->update(['day_basis' => 'calendar']);
 
         Livewire::test(BillingSummaryTable::class, ['pageFilters' => ['year' => 2026, 'month' => 11]])
+            ->assertSee('Billing &amp; Jam Kontrak', false)
             ->assertSee('282.857.143')
             ->assertSee('196.429')
             ->assertSee('1.440,00 jam')
-            ->assertSee('1.008,00 jam')
-            ->assertSee('70,0%');
+            ->assertSee('Cek jam per shift');
     }
 }

@@ -1,21 +1,21 @@
 # Rencana Revisi Web — Mechanic Utilization
 
-Status: bahan pembahasan sebelum pengerjaan. Dokumen ini mencatat kondisi yang sudah terlihat di repo, usulan perubahan, dan hal yang masih perlu disepakati. Belum ada kode aplikasi yang diubah.
+Status: **dokumen historis** (usulan awal sebelum pengerjaan). Sebagian besar usulan di bawah sudah diimplementasikan: input kerja manual, pengelolaan karyawan + akun mobile, API v2 karyawan, halaman K-Means PHP dengan pemilihan k manual, perapian dashboard, dan penghapusan demo per fitur (lihat `README.md`). Bagian di bawah dipertahankan sebagai catatan keputusan awal; rujukan kondisi terkini ada di `README.md` dan `docs/features/`.
 
 ## Ringkasan
 
-Web tetap menjadi panel pengelola: input data kerja, impor Excel lama, pengelolaan karyawan dan akun mobile, dashboard, demo fitur, serta proses analisis. Aplikasi Android karyawan memakai API baru yang terpisah dari API mobile lama.
+Web tetap menjadi panel pengelola: input data kerja, impor Excel lama, pengelolaan karyawan dan akun mobile, dashboard, serta proses analisis. Aplikasi Android karyawan memakai API baru yang terpisah dari API mobile lama.
 
-## Kondisi web sekarang
+## Kondisi web saat revisi disusun (historis)
 
 - Laravel 13 + Filament 5; dokumentasi aplikasi ada di `README.md`, `PRD.md`, dan `docs/features/`.
-- Import Excel sudah ada di `app/Filament/Resources/Imports/`. Tetap dibutuhkan untuk memasukkan laporan lama; jangan dihapus saat input manual ditambahkan.
-- Data mekanik ada di tabel `mechanics` (`code`, `name`, `is_registered`). Belum ada hubungan mekanik dengan akun `User`.
-- Semua akun saat ini bisa mengakses Filament (`User::canAccessPanel()` mengembalikan `true`). Ini perlu dibatasi sebelum akun karyawan dibuat agar akun mobile karyawan tidak otomatis mendapat akses panel pengelola.
-- API `/api/v1` adalah API baca untuk aplikasi mobile lama: dashboard, riwayat K-Means, anomali, settings. Pertahankan kontraknya agar aplikasi lama tidak rusak.
-- Halaman K-Means sekarang memakai Python/scikit-learn dan pemilihan k otomatis berdasarkan Silhouette. Permintaan baru mengarah ke PHP dan pemilihan k oleh pengguna, jadi ini perubahan alur, bukan sekadar ganti package.
-- Di Job Summary (`JobBlockResource`), tombol Create ada tetapi `JobBlockForm` belum punya field. Resource juga hanya mendaftarkan halaman index dan view, tanpa halaman create. Ini indikasi kuat penyebab tombol Create/simpan tidak bekerja seperti yang diharapkan; perlu direproduksi dan diuji saat perbaikan. Aksi Edit VST adalah aksi terpisah dan tidak perlu diubah tanpa alasan.
-- Dashboard sudah menampilkan metrik operasional. Angka/jumlah karyawan belum menjadi KPI yang didefinisikan.
+- Import Excel tetap dipertahankan untuk memasukkan laporan lama; jangan dihapus saat input manual ditambahkan.
+- Saat itu mekanik belum terhubung ke akun `User`; sekarang akun karyawan terikat ke satu mekanik dan hanya boleh memakai API `/api/v2`.
+- Saat itu semua akun bisa mengakses Filament; sekarang panel `/admin` hanya untuk akun manajer aktif.
+- API `/api/v1` adalah API baca untuk aplikasi mobile lama: dashboard, riwayat K-Means, anomali, settings. Kontraknya dipertahankan.
+- Halaman K-Means dulu memakai Python/scikit-learn dan pemilihan k otomatis. Sekarang memakai mesin PHP (`PhpKMeansRunner`) dan pengguna memilih k manual (lihat `docs/revisi/panduan-pemilihan-k.md`).
+- Di Job Summary (`JobBlockResource`), tombol Create/field kosong saat itu sempat dicurigai; resource sekarang hanya mengandalkan data hasil impor/manual dan aksi Edit VST.
+- Dashboard sudah menampilkan metrik operasional dan sudah dirapikan menjadi bagian-bagian berkelompok.
 
 ## Revisi yang diusulkan
 
@@ -79,7 +79,7 @@ Alur yang direkomendasikan untuk dibahas:
 4. Sistem menjalankan hasil akhir dengan k pilihan pengguna, menyimpan nilai k, parameter, dan hasilnya agar bisa diaudit/direproduksi.
 5. Rumus kebutuhan mekanik tetap dipisahkan dari K-Means; K-Means mengelompokkan pola, bukan memprediksi jumlah mekanik.
 
-Sebelum implementasi perlu dipastikan: normalisasi fitur, dukungan package untuk membaca anggota/centroid, cara mendapatkan metrik evaluasi, inisialisasi/seed agar hasil bisa diulang, performa pada jumlah data proyek, serta lisensi dan versi yang benar-benar terpasang. Jangan langsung mengganti runner Python atau menambahkan dependency sebelum keputusan ini disetujui dan ada uji pembanding.
+Usulan saat itu: telusuri normalisasi fitur, dukungan package untuk membaca anggota/centroid, metrik evaluasi, inisialisasi/seed agar hasil bisa diulang, performa data proyek, serta lisensi dan versi. **Status sekarang:** semuanya sudah diimplementasikan di `PhpKMeansRunner` (`compare()` untuk kandidat k, `run()` dengan `k_fixed`, Silhouette di PHP, seed tetap).
 
 Referensi yang diperiksa:
 
@@ -105,13 +105,12 @@ Prinsip yang diusulkan:
 3. Bangun pengelolaan mekanik/akun, pemisahan akses pengelola-karyawan, dan data dummy non-produksi.
 4. Tentukan kontrak API v2, lalu implementasikan pengujian akses lintas karyawan.
 5. Bangun dashboard karyawan di aplikasi Android baru; pertahankan aplikasi lama.
-6. Bahas dan uji proof-of-concept PHP K-Means serta alur pemilihan k sebelum memutuskan migrasi dari Python.
-7. Tambahkan demo per fitur dan perluas dashboard berdasarkan hasil evaluasi.
+6. ~~Bahas dan uji proof-of-concept PHP K-Means serta alur pemilihan k~~ (sudah diimplementasikan dengan mesin PHP dan pemilihan k manual).
+7. ~~Tambahkan demo per fitur dan perluas dashboard~~ (demo per fitur sudah dihapus; dashboard sudah dirapikan dan dikelompokkan).
 
-## Kriteria siap mulai implementasi
+## Kriteria siap mulai implementasi (historis)
 
-- Bentuk entri manual dan relasinya ke data lama sudah disetujui.
-- Satu akun karyawan terhubung ke satu mekanik, dan akses panel web untuk akun karyawan sudah jelas.
-- Arti "daftar kerja saya" beserta field dan filter yang ditampilkan sudah disetujui.
-- Diputuskan apakah perpindahan ke PHP K-Means wajib untuk revisi ini atau masih tahap uji banding.
-- Cakupan demo dan aturan data dummy (khusus non-produksi) sudah disetujui.
+- Bentuk entri manual dan relasinya ke data lama sudah diterapkan (`WorkLogResource`, penanda sumber manual).
+- Satu akun karyawan terhubung ke satu mekanik; akses panel web hanya untuk manajer aktif.
+- Isi "daftar kerja saya" sudah tersedia di `/api/v2/work`.
+- Perpindahan ke PHP K-Means sudah dilakukan; tidak ada lagi runtime Python.

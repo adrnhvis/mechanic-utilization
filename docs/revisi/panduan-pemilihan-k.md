@@ -1,6 +1,6 @@
-# Panduan Memilih k untuk K-Means v2
+# Panduan Memilih k untuk K-Means
 
-Panduan singkat untuk SOH saat memakai halaman **Artificial Intelligence → K-Means v2 (Pilih k)**.
+Panduan singkat untuk SOH saat memakai halaman **Artificial Intelligence → K-Means Clustering**.
 Tujuan halaman ini: sistem menunjukkan beberapa pilihan jumlah kelompok (k), lalu **Anda** yang memutuskan.
 
 ## Singkatnya
@@ -63,4 +63,4 @@ K-Means hanya mengelompokkan pola hari. Angka kebutuhan mekanik tetap dihitung r
 
 - Mesin v2 memakai `bdelespierre/php-kmeans`, data distandarkan (z-score) lebih dulu, dan fitur yang nilainya konstan otomatis dibuang.
 - Nilai `random_state` tetap 42 agar hasil dengan parameter sama dapat diulang.
-- Halaman K-Means lama (Python, k otomatis) tetap ada sebagai pembanding; kontrak API lama tidak berubah.
+- Halaman K-Means lama (Python, k otomatis) sudah tidak dipakai; halaman aktif `K-Means Clustering` memakai mesin PHP dan pemilihan k manual. Kontrak API lama tetap tidak berubah.

@@ -10,7 +10,7 @@ enum ClusteringEngine: string
     public function label(): string
     {
         return match ($this) {
-            self::Python => 'Python/scikit-learn (k otomatis)',
+            self::Python => 'Python (arsip lama)',
             self::Php => 'PHP php-kmeans (k dipilih manual)',
         };
     }

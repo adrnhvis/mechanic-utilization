@@ -28,7 +28,7 @@ class ClusteringRunsTable
                 TextColumn::make('engine')
                     ->label('Mesin')
                     ->badge()
-                    ->formatStateUsing(fn (ClusteringEngine $state): string => $state === ClusteringEngine::Php ? 'PHP' : 'Python')
+                    ->formatStateUsing(fn (ClusteringEngine $state): string => $state === ClusteringEngine::Php ? 'PHP' : 'Python (arsip)')
                     ->color(fn (ClusteringEngine $state): string => $state === ClusteringEngine::Php ? 'info' : 'gray'),
                 TextColumn::make('n_points')->label('n')->placeholder('-'),
                 TextColumn::make('selected_k')->label('k')->placeholder('-'),

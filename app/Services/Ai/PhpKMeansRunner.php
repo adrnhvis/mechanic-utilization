@@ -8,7 +8,7 @@ use KMeans\Space;
 
 /**
  * Mesin K-Means v2 berbasis PHP (bdelespierre/php-kmeans). Menghasilkan kontrak keluaran
- * schema 1.0 yang sama dengan skrip Python agar penyimpanan dan tampilan hasil tidak berubah.
+ * schema 1.0 agar penyimpanan dan tampilan hasil konsisten.
  *
  * Perbedaan utama: tidak ada pemenang otomatis. Pemanggil dapat mengirim params.k_fixed
  * (k pilihan manusia); bila tidak, mesin memilih silhouette tertinggi seperti mesin lama.
