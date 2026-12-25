@@ -66,17 +66,20 @@ composer install
 cp .env.example .env
 php artisan key:generate
 
-# 3. Database + akun + settings default
+# 3. Database + akun + settings default (+ data demo di local/testing)
 php artisan migrate --seed          # SohUserSeeder memakai SOH_EMAIL/SOH_PASSWORD di .env
+                                    # DemoKaryawanSeeder + DemoWorkSeeder membuat data kerja Sep–Nov 2026
 
 # 4. Jalankan (dua terminal)
 php artisan serve                    # http://127.0.0.1:8000/admin
 php artisan queue:work               # impor Excel & K-Means berjalan di queue
 
-# 5. Data contoh (opsional)
+# 5. Data contoh Excel (opsional, selain data kerja demo)
 php artisan app:generate-daily-report 2026 11 --seed=42
 # lalu impor file hasilnya lewat menu Import Excel
 ```
+
+`DemoWorkSeeder` (`php artisan db:seed --class=DemoWorkSeeder`) membangkitkan data kerja deterministik lewat jalur `WorkLogEnricher` + `ImportPersister` untuk periode yang belum punya import aktif, sehingga langsung bisa dipakai di halaman K-Means Clustering. Periode yang sudah terisi tidak ditimpa.
 
 Login panel di `/admin`. Tidak ada registrasi publik; akun manajer dibuat lewat seeder atau `php artisan soh:create-user {email} {name}`. Akun karyawan (aplikasi mobile) dibuat dari menu **Karyawan** atau aksi akun di tabel karyawan.
 
@@ -164,7 +167,7 @@ Akun karyawan tidak bisa masuk panel `/admin`; panel hanya untuk akun manajer ya
 ## 7. Pengujian
 
 ```bash
-php artisan test --compact      # 329 tes, 4022 assertion (70 berkas)
+php artisan test --compact      # 333 tes, 4051 assertion (71 berkas)
 vendor/bin/pint --format agent  # format kode
 ```
 
