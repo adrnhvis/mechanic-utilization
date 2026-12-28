@@ -61,10 +61,13 @@ Prasyarat: PHP 8.3, Composer. Detail troubleshooting ada di `engineering.md`.
 ```bash
 # 1. Dependensi
 composer install
+npm install
+npm run build
 
 # 2. Konfigurasi
 cp .env.example .env
 php artisan key:generate
+php artisan filament:assets
 
 # 3. Database + akun + settings default (+ data demo di local/testing)
 php artisan migrate --seed          # SohUserSeeder memakai SOH_EMAIL/SOH_PASSWORD di .env
