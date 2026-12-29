@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Mechanics\Pages;
 
 use App\Filament\Resources\Mechanics\MechanicResource;
 use App\Services\Employees\EmployeeAccountService;
+use App\Services\Employees\MechanicCodeGenerator;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use InvalidArgumentException;
@@ -25,6 +26,10 @@ class CreateMechanic extends CreateRecord
             : null;
 
         unset($data['buat_akun'], $data['password'], $data['password_confirmation']);
+
+        if (blank($data['code'] ?? null)) {
+            $data['code'] = app(MechanicCodeGenerator::class)->generate((string) $data['name']);
+        }
 
         $data['name_normalized'] = strtolower(trim((string) preg_replace('/\s+/', ' ', (string) $data['name'])));
 

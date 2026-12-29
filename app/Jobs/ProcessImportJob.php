@@ -45,15 +45,15 @@ class ProcessImportJob implements ShouldQueue
         try {
             $sheets = $reader->read(storage_path('app/private/'.$import->stored_path));
             $mechanics = app(MechanicResolver::class);
+            $warnings = [];
 
             foreach ($sheets as $name => $rows) {
                 if (WorkbookReader::isMechanicSheet($name)) {
-                    $this->registerMechanics($rows, $mechanics);
+                    $warnings = array_merge($warnings, $this->registerMechanics($rows, $mechanics));
                 }
             }
 
             $logs = [];
-            $warnings = [];
             $headerIssues = [];
             $sheetsRead = 0;
 
@@ -117,9 +117,12 @@ class ProcessImportJob implements ShouldQueue
 
     /**
      * @param  array<int, array<int, string|null>>  $rows
+     * @return list<string>
      */
-    private function registerMechanics(array $rows, MechanicResolver $mechanics): void
+    private function registerMechanics(array $rows, MechanicResolver $mechanics): array
     {
+        $warnings = [];
+
         foreach ($rows as $r => $cols) {
             if ($r === 1) {
                 continue;
@@ -127,9 +130,14 @@ class ProcessImportJob implements ShouldQueue
             $code = $cols[1] ?? null;
             $name = $cols[2] ?? null;
             if ($code !== null && $name !== null && trim($code) !== '') {
-                $mechanics->registerFromSheet($code, $name);
+                $warning = $mechanics->registerFromSheet($code, $name);
+                if ($warning !== null) {
+                    $warnings[] = $warning;
+                }
             }
         }
+
+        return $warnings;
     }
 
     /**

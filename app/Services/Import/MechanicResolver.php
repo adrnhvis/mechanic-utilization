@@ -60,12 +60,22 @@ final class MechanicResolver
 
     /**
      * Mendaftarkan mekanik dari sheet "Mekanik" (kode + nama). Upsert, is_registered = true.
+     * Jika kode sudah dipakai mekanik dengan nama berbeda, data lama tidak ditimpa dan
+     * mengembalikan pesan peringatan untuk disimpan di import.
      */
-    public function registerFromSheet(string $code, string $name): void
+    public function registerFromSheet(string $code, string $name): ?string
     {
         $code = strtoupper(trim($code));
         $name = trim((string) preg_replace('/\s+/', ' ', $name));
         $normalized = strtolower($name);
+
+        $existing = Mechanic::query()->where('code', $code)->first();
+
+        if ($existing !== null && $existing->name_normalized !== $normalized) {
+            $this->byCode[$code] = $existing->id;
+
+            return "Kode mekanik {$code} sudah dipakai oleh {$existing->name}; data {$name} dilewati";
+        }
 
         $mechanic = Mechanic::query()->updateOrCreate(
             ['code' => $code],
@@ -74,5 +84,7 @@ final class MechanicResolver
 
         $this->byCode[$code] = $mechanic->id;
         $this->byName[$normalized] = $mechanic->id;
+
+        return null;
     }
 }
