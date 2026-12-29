@@ -12,9 +12,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use UnitEnum;
 
-/**
- * Hasil Analisis K-Means (FEAT-10). Read-only: run dibuat dari halaman K-Means Clustering (FEAT-09).
- */
 class ClusteringRunResource extends Resource
 {
     protected static ?string $model = ClusteringRun::class;

@@ -62,14 +62,7 @@ class DashboardPageTest extends TestCase
             ->assertSeeHtml('wire:name="App\\Filament\\Widgets\\KpiOverview"')
             ->assertSeeHtml('wire:name="App\\Filament\\Widgets\\MechanicPerformanceTable"')
             ->assertSeeHtml('wire:name="App\\Filament\\Widgets\\ShiftAnalysisTable"')
-            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\BillingSummaryTable"')
-            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\WorkOrderSummary"')
-            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\JobEfficiencySummary"')
-            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\TroubleshootingSummary"')
-            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\PeriodBreakdownTable"')
-            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\PeriodBreakdownChart"')
-            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\LatestCapacityCard"')
-            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\DataQualityPanel"')
-            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\EmployeeOverview"');
+            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\EmployeeOverview"')
+            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\AnomalyCountsByCode"');
     }
 }

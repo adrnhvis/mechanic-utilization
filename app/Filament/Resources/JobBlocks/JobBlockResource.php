@@ -18,6 +18,12 @@ class JobBlockResource extends Resource
 {
     protected static ?string $model = JobBlock::class;
 
+    protected static ?string $navigationLabel = 'Blok Pekerjaan';
+
+    protected static ?string $pluralModelLabel = 'Blok Pekerjaan';
+
+    protected static ?string $breadcrumb = 'Blok Pekerjaan';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     public static function form(Schema $schema): Schema

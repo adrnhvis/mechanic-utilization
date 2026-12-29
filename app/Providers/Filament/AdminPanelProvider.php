@@ -32,7 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->profile()
             ->brandName('Volvo Workshop Dashboard')
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::Blue,
             ])
             ->navigationGroups([
                 NavigationGroup::make('Data Management'),
