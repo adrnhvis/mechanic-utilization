@@ -14,14 +14,19 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class ImportResource extends Resource
 {
     protected static ?string $model = Import::class;
 
-    protected static ?string $navigationLabel = 'Import Excel';
+    protected static ?string $navigationLabel = 'Impor Excel';
 
-    protected static ?string $modelLabel = 'Import';
+    protected static ?string $pluralModelLabel = 'Impor';
+
+    protected static ?string $breadcrumb = 'Impor';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Data Management';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowUpTray;
 
