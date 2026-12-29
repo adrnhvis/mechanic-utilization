@@ -3,9 +3,12 @@
 namespace App\Filament\Resources\Mechanics\Schemas;
 
 use App\Models\Mechanic;
+use App\Services\Employees\MechanicCodeGenerator;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class MechanicForm
@@ -17,16 +20,27 @@ class MechanicForm
                 ->schema([
                     TextInput::make('code')
                         ->label('Kode Mekanik')
-                        ->required()
-                        ->maxLength(20)
+                        ->required(fn (?Mechanic $record): bool => $record !== null)
+                        ->maxLength(MechanicCodeGenerator::MAX_LENGTH)
                         ->unique(ignoreRecord: true)
                         ->dehydrateStateUsing(fn (?string $state): ?string => $state === null ? null : strtoupper(trim($state)))
                         ->disabled(fn (?Mechanic $record): bool => $record !== null)
-                        ->helperText('Dipakai untuk login aplikasi karyawan. Kode tidak bisa diubah setelah dibuat.'),
+                        ->placeholder('Otomatis dari nama')
+                        ->helperText(fn (?Mechanic $record): string => $record !== null
+                            ? 'Dipakai untuk login aplikasi karyawan. Kode tidak bisa diubah setelah dibuat.'
+                            : 'Kosongkan untuk dibuat otomatis dari inisial nama, misalnya Budi Santoso → BS. Bisa diisi manual sebelum disimpan.'),
                     TextInput::make('name')
                         ->label('Nama Lengkap')
                         ->required()
-                        ->maxLength(255),
+                        ->maxLength(255)
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(function (?string $state, Get $get, Set $set, ?Mechanic $record): void {
+                            if ($record !== null || blank($state) || filled($get('code'))) {
+                                return;
+                            }
+
+                            $set('code', app(MechanicCodeGenerator::class)->generate($state));
+                        }),
                     Toggle::make('is_registered')
                         ->label('Aktif')
                         ->default(true)
