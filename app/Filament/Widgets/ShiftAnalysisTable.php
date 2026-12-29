@@ -24,7 +24,7 @@ class ShiftAnalysisTable extends Widget
         $month = isset($this->pageFilters['month']) && $this->pageFilters['month'] !== '' ? (int) $this->pageFilters['month'] : null;
 
         $m = app(MetricsService::class)->forPeriod($year, $month);
-        $label = ['morning' => 'S1 Morning', 'evening' => 'S2 Evening', 'overnight' => 'S3 Overnight'];
+        $label = ['morning' => 'Pagi', 'evening' => 'Siang', 'overnight' => 'Malam'];
 
         $baris = [];
         $totalRekam = 0;
@@ -35,7 +35,6 @@ class ShiftAnalysisTable extends Widget
                 $s['billed'] > 0 ? Format::hours($s['billed'], 'jam') : '-',
                 Format::hours($s['recorded'], 'jam'),
                 Format::percent($s['utilization_bp']),
-                Format::hours($s['waiting_travel'], 'jam'),
             ];
             $totalRekam += $s['recorded'];
             $totalTagih += $s['billed'];
@@ -45,7 +44,6 @@ class ShiftAnalysisTable extends Widget
             Format::hours($totalTagih, 'jam'),
             Format::hours($totalRekam, 'jam'),
             Format::percent($totalTagih > 0 ? (int) round(10000 * $totalRekam / $totalTagih) : null),
-            Format::hours(array_sum(array_column($m['per_shift'], 'waiting_travel')), 'jam'),
         ];
 
         return ['baris' => $baris];

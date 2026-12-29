@@ -44,7 +44,7 @@ class DashboardPageTest extends TestCase
             ->assertSet('filters.month', 11);
     }
 
-    public function test_dashboard_dikelompokkan_per_bagian_dan_tanpa_widget_duplikat(): void
+    public function test_dashboard_ringkas_hanya_menampilkan_jam_kerja_mekanik_dan_shift(): void
     {
         $this->actingAs(User::factory()->create());
         $this->import(2026, 11);
@@ -57,16 +57,19 @@ class DashboardPageTest extends TestCase
         ]);
 
         Livewire::test(Dashboard::class)
-            ->assertSee('Kontrak & Utilisasi')
-            ->assertSee('Penyelesaian MO')
-            ->assertSee('Efisiensi & Troubleshooting')
-            ->assertSee('Analisis Mekanik & Tren Periode')
-            ->assertSee('Kualitas Data & Kapasitas')
-            ->assertSeeHtml('wire:name="App\\Filament\\Widgets\\WorkOrderSummary"')
-            ->assertSeeHtml('wire:name="App\\Filament\\Widgets\\TroubleshootingSummary"')
-            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\EmployeeOverview"')
-            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\RecordedIdleChart"')
-            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\WorkOrderStatusChart"')
-            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\MonthlyTrendChart"');
+            ->assertSee('Utilisasi & Efisiensi Mekanik')
+            ->assertSee('Jam Kerja per Shift')
+            ->assertSeeHtml('wire:name="App\\Filament\\Widgets\\KpiOverview"')
+            ->assertSeeHtml('wire:name="App\\Filament\\Widgets\\MechanicPerformanceTable"')
+            ->assertSeeHtml('wire:name="App\\Filament\\Widgets\\ShiftAnalysisTable"')
+            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\BillingSummaryTable"')
+            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\WorkOrderSummary"')
+            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\JobEfficiencySummary"')
+            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\TroubleshootingSummary"')
+            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\PeriodBreakdownTable"')
+            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\PeriodBreakdownChart"')
+            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\LatestCapacityCard"')
+            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\DataQualityPanel"')
+            ->assertDontSeeHtml('wire:name="App\\Filament\\Widgets\\EmployeeOverview"');
     }
 }

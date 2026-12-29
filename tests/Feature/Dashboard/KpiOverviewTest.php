@@ -45,11 +45,15 @@ class KpiOverviewTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         Livewire::test(KpiOverview::class, ['pageFilters' => ['year' => 2026, 'month' => 11]])
-            ->assertSeeHtml('title="Recorded ÷ Billed"')
-            ->assertSeeHtml('title="Σ VST efektif ÷ Σ jam aktual blok"')
-            ->assertSeeHtml('title="Σ durasi work log valid"')
-            ->assertSeeHtml('title="Recorded × Fee ÷ jam kontrak per minggu"')
-            ->assertSeeHtml('title="MO Done (as-of akhir periode) ÷ MO aktif"')
-            ->assertSeeHtml('title="Billed − Recorded"');
+            ->assertSee('Jam Kontrak')
+            ->assertSee('Jam Kerja Tercatat')
+            ->assertSee('Utilisasi')
+            ->assertSee('Efisiensi')
+            ->assertSeeHtml('title="Total jam kontrak (Billed) pada periode"')
+            ->assertSeeHtml('title="Total jam kerja yang tercatat (Recorded)"')
+            ->assertSeeHtml('title="Jam kerja tercatat ÷ jam kontrak"')
+            ->assertSeeHtml('title="Jam standar ÷ jam aktual pekerjaan"')
+            ->assertDontSee('Job Done')
+            ->assertDontSee('Nilai Recorded');
     }
 }
