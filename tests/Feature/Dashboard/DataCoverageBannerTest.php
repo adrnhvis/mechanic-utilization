@@ -39,14 +39,14 @@ class DataCoverageBannerTest extends TestCase
         }
 
         Livewire::test(DataCoverageBanner::class, ['pageFilters' => ['year' => 2026, 'month' => '']])
-            ->assertSee('Basis Covered')
+            ->assertDontSee('Basis Covered')
             ->assertSee('91 hari')
             ->assertSee('data 1 Sep–30 Nov')
             ->assertSee('Data tidak lengkap: 6 hari tanpa catatan')
             ->assertDontSee('1 Apr');
     }
 
-    public function test_banner_menampilkan_basis_dan_hari_tanpa_catatan(): void
+    public function test_banner_menampilkan_hari_tanpa_catatan(): void
     {
         $this->actingAs(User::factory()->create());
         Import::query()->create([
@@ -63,7 +63,7 @@ class DataCoverageBannerTest extends TestCase
         }
 
         Livewire::test(DataCoverageBanner::class, ['pageFilters' => ['year' => 2026, 'month' => 11]])
-            ->assertSee('Basis Covered')
+            ->assertSee('30 hari')
             ->assertSee('Data tidak lengkap: 1 hari tanpa catatan (20 Nov)');
     }
 }

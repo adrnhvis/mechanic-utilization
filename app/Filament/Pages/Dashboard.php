@@ -2,19 +2,11 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Widgets\BillingSummaryTable;
 use App\Filament\Widgets\DataCoverageBanner;
-use App\Filament\Widgets\DataQualityPanel;
 use App\Filament\Widgets\EmptyDashboardCard;
-use App\Filament\Widgets\JobEfficiencySummary;
 use App\Filament\Widgets\KpiOverview;
-use App\Filament\Widgets\LatestCapacityCard;
 use App\Filament\Widgets\MechanicPerformanceTable;
-use App\Filament\Widgets\PeriodBreakdownChart;
-use App\Filament\Widgets\PeriodBreakdownTable;
 use App\Filament\Widgets\ShiftAnalysisTable;
-use App\Filament\Widgets\TroubleshootingSummary;
-use App\Filament\Widgets\WorkOrderSummary;
 use App\Models\DailyWorkload;
 use Filament\Forms\Components\Select;
 use Filament\Pages\Dashboard as BaseDashboard;
@@ -24,11 +16,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Executive Dashboard (FEAT-08 bagian c, filter header).
- * Filter Tahun dan Bulan. Bulan "Full Year" berarti null. Default: bulan terakhir yang punya import aktif.
- * Widget dikelompokkan per bagian agar angka ringkasan tidak berulang.
- */
 class Dashboard extends BaseDashboard
 {
     use HasFiltersForm;
@@ -43,16 +30,8 @@ class Dashboard extends BaseDashboard
         return [
             DataCoverageBanner::class,
             KpiOverview::class,
-            BillingSummaryTable::class,
-            ShiftAnalysisTable::class,
-            WorkOrderSummary::class,
-            JobEfficiencySummary::class,
-            TroubleshootingSummary::class,
             MechanicPerformanceTable::class,
-            PeriodBreakdownTable::class,
-            PeriodBreakdownChart::class,
-            LatestCapacityCard::class,
-            DataQualityPanel::class,
+            ShiftAnalysisTable::class,
         ];
     }
 
@@ -71,25 +50,11 @@ class Dashboard extends BaseDashboard
                 DataCoverageBanner::class,
                 KpiOverview::class,
             ])),
-            $this->kelompok('Kontrak & Utilisasi', 'Fee, jam kontrak, dan pembagian per shift.', [
-                BillingSummaryTable::class,
-                ShiftAnalysisTable::class,
-            ]),
-            $this->kelompok('Penyelesaian MO', 'Status MO aktif per akhir periode.', [
-                WorkOrderSummary::class,
-            ]),
-            $this->kelompok('Efisiensi & Troubleshooting', 'Perbandingan waktu aktual terhadap standar.', [
-                JobEfficiencySummary::class,
-                TroubleshootingSummary::class,
-            ], 2),
-            $this->kelompok('Analisis Mekanik & Tren Periode', 'Detail per mekanik dan rincian mingguan/bulanan.', [
+            $this->kelompok('Utilisasi & Efisiensi Mekanik', 'Jam kerja tiap mekanik dibanding jam tersedia dari shift yang dikerjakan.', [
                 MechanicPerformanceTable::class,
-                PeriodBreakdownTable::class,
-                PeriodBreakdownChart::class,
             ]),
-            $this->kelompok('Kualitas Data & Kapasitas', 'Anomali impor dan rekomendasi kapasitas terakhir.', [
-                LatestCapacityCard::class,
-                DataQualityPanel::class,
+            $this->kelompok('Jam Kerja per Shift', 'Perbandingan jam kerja terhadap jam kontrak di tiap shift.', [
+                ShiftAnalysisTable::class,
             ]),
         ]);
     }
@@ -107,7 +72,9 @@ class Dashboard extends BaseDashboard
             ]);
     }
 
-    protected static ?string $navigationLabel = 'Executive Dashboard';
+    protected static ?string $navigationLabel = 'Dashboard';
+
+    protected static ?string $title = 'Dashboard';
 
     protected static ?int $navigationSort = 1;
 
@@ -121,7 +88,7 @@ class Dashboard extends BaseDashboard
                 ->live(),
             Select::make('month')
                 ->label('Bulan')
-                ->options(['' => 'Full Year'] + [
+                ->options(['' => 'Tahun Penuh'] + [
                     1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
                     7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
                 ])

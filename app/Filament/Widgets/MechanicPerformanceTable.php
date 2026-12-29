@@ -8,7 +8,7 @@ use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\Widget;
 
 /**
- * Mechanic Utilization & Efficiency (FEAT-08 bagian c, komponen 11). Utilisasi per mekanik memakai
+ * Utilisasi & Efisiensi Mekanik (FEAT-08 bagian c, komponen 11). Utilisasi per mekanik memakai
  * shift tercatat sebagai penyebut, sehingga tidak sebanding dengan tabel per shift.
  */
 class MechanicPerformanceTable extends Widget
@@ -31,10 +31,7 @@ class MechanicPerformanceTable extends Widget
             (string) $r['shifts_worked'],
             Format::hours($r['capacity_minutes'], 'jam'),
             Format::hours($r['recorded_minutes'], 'jam'),
-            Format::hours($r['idle_minutes'], 'jam'),
             Format::percent($r['utilization_bp']),
-            (string) $r['block_count'],
-            Format::hours($r['vst_minutes'], 'jam'),
             Format::percent($r['efficiency_bp']),
         ])->all();
 

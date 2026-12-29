@@ -4,7 +4,6 @@ namespace App\Filament\Widgets;
 
 use App\Services\Metrics\MetricsService;
 use App\Services\Metrics\PeriodResolver;
-use App\Services\Settings\SettingsRepository;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\Widget;
@@ -28,7 +27,6 @@ class DataCoverageBanner extends Widget
 
         $m = app(MetricsService::class)->forPeriod($year, $month);
         $period = $m['period'];
-        $basis = app(SettingsRepository::class)->current()->day_basis->value === 'calendar' ? 'Calendar' : 'Covered';
 
         $hilang = $m['missing_days'];
         $daftar = collect($hilang)->take(5)->map(fn (string $t): string => CarbonImmutable::parse($t)->format('j M'))->implode(', ');
@@ -48,9 +46,8 @@ class DataCoverageBanner extends Widget
 
         return [
             'teks' => sprintf(
-                '%s · Basis %s · %d hari · data %s',
+                '%s · %d hari · data %s',
                 $period['label'],
-                $basis,
                 $m['days'],
                 $rentang,
             ),
